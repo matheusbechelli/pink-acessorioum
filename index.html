@@ -58,9 +58,21 @@
 
   /* ---------- Barra de anúncio ---------- */
   .anuncio{
-    background:var(--rosa-forte); color:#fff; text-align:center;
+    background:var(--rosa-forte); color:#fff;
     font-size:.78rem; letter-spacing:.18em; text-transform:uppercase;
-    padding:.55rem 1rem; font-weight:400;
+    padding:.55rem 0; font-weight:400;
+    overflow:hidden; white-space:nowrap;
+  }
+  .anuncio-track{ display:flex; width:max-content; animation:anuncioRola 40s linear infinite; }
+  .anuncio:hover .anuncio-track{ animation-play-state:paused; }
+  .anuncio-grupo{ display:flex; flex-shrink:0; }
+  .anuncio-item{ display:inline-flex; align-items:center; }
+  .anuncio-item::after{ content:'✦'; margin:0 2.2rem; font-size:.6rem; opacity:.75; }
+  @keyframes anuncioRola{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce){
+    .anuncio-track{ animation:none; }
+    .anuncio-grupo + .anuncio-grupo, .anuncio-item:nth-child(n+4){ display:none; }
+    .anuncio-grupo{ width:100vw; justify-content:center; flex-wrap:wrap; white-space:normal; text-align:center; }
   }
 
   /* ---------- Header ---------- */
@@ -117,17 +129,7 @@
   .sec-head h2{ font-size:clamp(2rem,4vw,2.8rem); color:var(--texto); }
   .sec-head p{ color:var(--texto-claro); margin-top:.6rem; }
 
-  /* ---------- Categorias ---------- */
-  .categorias{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1.2rem; }
   .sem-produtos{ grid-column:1/-1; text-align:center; color:var(--texto-claro); padding:2.5rem 1rem; }
-  .cat{
-    background:var(--branco); border-radius:20px; padding:2.4rem 1rem; text-align:center;
-    box-shadow:var(--sombra-sm); transition:.28s; cursor:pointer; border:1px solid transparent;
-  }
-  .cat:hover{ transform:translateY(-5px); border-color:var(--rosa-medio); box-shadow:var(--sombra); }
-  .cat h3{ font-size:1.45rem; margin-bottom:.5rem; }
-  .cat h3::after{ content:''; display:block; width:26px; height:1px; background:var(--rosa-medio); margin:.6rem auto 0; }
-  .cat span{ font-size:.76rem; letter-spacing:.08em; color:var(--texto-claro); text-transform:uppercase; }
 
   /* ---------- Busca ---------- */
   .busca-box{
@@ -346,7 +348,7 @@
 
   /* ---------- Responsivo ---------- */
   @media (max-width:960px){
-    .produtos, .categorias, .insta-grid{ grid-template-columns:repeat(2,1fr); }
+    .produtos, .insta-grid{ grid-template-columns:repeat(2,1fr); }
     .beneficios .grid{ grid-template-columns:repeat(2,1fr); gap:1.5rem; }
     .sobre-grid, .footer-grid, .vouchers-grid{ grid-template-columns:1fr; }
     .footer-grid{ gap:1.8rem; }
@@ -368,7 +370,27 @@
 <body>
 
   <!-- ====== BARRA DE ANÚNCIO ====== -->
-  <div class="anuncio" id="barraAnuncio">Semijoias banhadas com garantia · Enviamos para todo o Brasil</div>
+  <div class="anuncio" id="barraAnuncio" role="marquee" aria-label="Garantia vitalícia do banho · 5% OFF nos pagamentos via PIX · Enviamos para todo o Brasil">
+    <div class="anuncio-track" aria-hidden="true">
+      <!-- Para trocar as mensagens, edite os textos abaixo (os dois grupos precisam ser iguais) -->
+      <div class="anuncio-grupo">
+        <span class="anuncio-item">Garantia vitalícia do banho</span>
+        <span class="anuncio-item">5% OFF nos pagamentos via PIX</span>
+        <span class="anuncio-item">Enviamos para todo o Brasil</span>
+        <span class="anuncio-item">Garantia vitalícia do banho</span>
+        <span class="anuncio-item">5% OFF nos pagamentos via PIX</span>
+        <span class="anuncio-item">Enviamos para todo o Brasil</span>
+      </div>
+      <div class="anuncio-grupo">
+        <span class="anuncio-item">Garantia vitalícia do banho</span>
+        <span class="anuncio-item">5% OFF nos pagamentos via PIX</span>
+        <span class="anuncio-item">Enviamos para todo o Brasil</span>
+        <span class="anuncio-item">Garantia vitalícia do banho</span>
+        <span class="anuncio-item">5% OFF nos pagamentos via PIX</span>
+        <span class="anuncio-item">Enviamos para todo o Brasil</span>
+      </div>
+    </div>
+  </div>
 
   <!-- ====== HEADER ====== -->
   <header>
@@ -376,7 +398,6 @@
       <a href="#top" class="logo" id="logoTexto">Pink Acessorium<span>Semijoias</span></a>
       <nav class="nav-links" id="navLinks">
         <a href="#produtos">Produtos</a>
-        <a href="#categorias">Categorias</a>
         <a href="#sobre">Sobre</a>
         <a href="#cuidados">Cuidados</a>
         <a href="#instagram">Instagram</a>
@@ -446,17 +467,6 @@
           <a href="#" id="btnVoucher" class="btn btn-primary" target="_blank" rel="noopener" style="margin-top:1rem;">Pedir pelo WhatsApp</a>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ====== CATEGORIAS ====== -->
-  <section id="categorias">
-    <div class="container">
-      <div class="sec-head">
-        <p class="eyebrow">Explore por tipo</p>
-        <h2>Nossas categorias</h2>
-      </div>
-      <div class="categorias" id="categoriasGrid"></div>
     </div>
   </section>
 
@@ -555,7 +565,6 @@
           <h4>Navegar</h4>
           <ul>
             <li><a href="#produtos">Produtos</a></li>
-            <li><a href="#categorias">Categorias</a></li>
             <li><a href="#cuidados">Cuidados</a></li>
             <li><a href="#sobre">Sobre nós</a></li>
           </ul>
@@ -731,14 +740,6 @@ function mostrarMais(){
 const brl = n => n.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
 const $ = id => document.getElementById(id);
 
-// ---- Render categorias ----
-function renderCategorias(){
-  $('categoriasGrid').innerHTML = CATEGORIAS.map(c => `
-    <div class="cat" onclick="filtrarPor('${c.nome}')">
-      <h3>${c.nome}</h3>
-    </div>`).join('');
-}
-
 // ---- Render filtros ----
 function renderFiltros(){
   const cats = ['Todos', ...CATEGORIAS.map(c => c.nome)];
@@ -849,25 +850,26 @@ function renderProdutos(){
     } else {
       corpo = p.preco ? `<div class="preco">${brl(p.preco)}${p.de ? `<small>${brl(p.de)}</small>` : ''}</div>` : `<div class="preco">Sob consulta</div>`;
     }
+    const fotos = fotosDe(p);
     const botao = fora
       ? `<button class="btn add esg" disabled>Esgotado</button>`
       : `<button class="btn btn-primary add" onclick="adicionar(${p.id})">Adicionar</button>`;
     return `
-    <article class="card${fora?' card-esg':''}">
+    <article class="card${fora?' card-esg':''}"${fotos.length > 1 ? ` onmouseenter="carHover(${p.id})"` : ''}>
       <div class="foto">
         ${p.tag ? `<span class="tag">${p.tag}</span>` : ''}
         ${fora ? `<span class="tag tag-esg">Esgotado</span>` : ''}
         ${semPreco && !fora ? `<span class="tag tag-consulta">Sob consulta</span>` : ''}
-        ${Array.isArray(p.imgs) && p.imgs.length > 1
-          ? `<div class="carousel" data-p="${p.id}" data-idx="0" data-n="${p.imgs.length}">
-               <div class="car-track">${p.imgs.map(im => {
+        ${fotos.length > 1
+          ? `<div class="carousel" data-p="${p.id}" data-idx="0" data-n="${fotos.length}">
+               <div class="car-track">${fotos.map(im => {
                  const src = typeof im === 'string' ? im : im.src;
                  const pos = typeof im === 'string' ? '' : im.pos;
                  return `<img src="${src}" alt="${p.nome}" loading="lazy"${pos ? ` style="object-position:${pos}"` : ''}>`;
                }).join('')}</div>
                <button class="car-nav car-prev" type="button" onclick="carMove(event,${p.id},-1)" aria-label="Foto anterior">‹</button>
                <button class="car-nav car-next" type="button" onclick="carMove(event,${p.id},1)" aria-label="Próxima foto">›</button>
-               <div class="car-dots">${p.imgs.map((_, i) => `<span class="car-dot${i === 0 ? ' ativo' : ''}"></span>`).join('')}</div>
+               <div class="car-dots">${fotos.map((_, i) => `<span class="car-dot${i === 0 ? ' ativo' : ''}"></span>`).join('')}</div>
              </div>`
           : (p.img ? `<img src="${p.img}" alt="${p.nome}" loading="lazy"${p.pos ? ` style="object-position:${p.pos}"` : ''}>` : GEM)}
       </div>
@@ -920,6 +922,24 @@ function carMove(e, id, dir){
   car.dataset.idx = idx;
   car.querySelector('.car-track').style.transform = `translateX(-${idx*100}%)`;
   car.querySelectorAll('.car-dot').forEach((d,i) => d.classList.toggle('ativo', i===idx));
+}
+
+// Junta a foto principal com as extras, sem repetir
+// (o admin salva em "imgs" só as extras; produtos antigos já trazem a principal ali)
+function fotosDe(p){
+  const lista = [];
+  const vistos = new Set();
+  const add = (src, pos) => { if(src && !vistos.has(src)){ vistos.add(src); lista.push(pos ? { src, pos } : src); } };
+  add(p.img, p.pos);
+  (Array.isArray(p.imgs) ? p.imgs : []).forEach(im => typeof im === 'string' ? add(im) : add(im && im.src, im && im.pos));
+  return lista;
+}
+
+// Ao passar o mouse sobre um card com mais de uma foto, avança para a próxima
+// (só em dispositivos com mouse; no celular o toque continua usando as setas)
+const temHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+function carHover(id){
+  if(temHover.matches) carMove(null, id, 1);
 }
 
 // (O feed do Instagram agora é o widget Behold, embutido direto no HTML da seção.)
@@ -1142,7 +1162,6 @@ $('btnVoucher').href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURICompone
 $('ano').textContent = new Date().getFullYear();
 document.getElementById('modal').addEventListener('click', e => { if(e.target.id==='modal') fecharModal(); });
 
-renderCategorias();
 atualizarCarrinho();
 $('nomeInput').value = localStorage.getItem('pinkNome') || '';
 if(localStorage.getItem('pinkEntrega')) $('entregaSelect').value = localStorage.getItem('pinkEntrega');
