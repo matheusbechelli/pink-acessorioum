@@ -94,7 +94,12 @@
     background:var(--rosa-escuro); color:#fff; padding:8px 16px; border-radius:999px;
     font-size:13px; font-weight:500; white-space:nowrap; box-shadow:var(--sombra-sm);
   }
-  .stat-estoque b{ font-family:var(--serif); font-size:15px; font-weight:600; }
+  .stat-estoque b{ font-family:var(--serif); font-size:15px; font-weight:600; transition:filter .2s; }
+  .stat-estoque{ display:inline-flex; align-items:center; gap:6px; }
+  .stat-estoque.oculto b{ filter:blur(6px); user-select:none; }
+  .olho-btn{ background:none; border:none; color:#fff; cursor:pointer; padding:2px; display:flex; opacity:.85; }
+  .olho-btn:hover{ opacity:1; }
+  .olho-btn svg{ width:18px; height:18px; }
 
   input.estoque-inline{
     width:70px; padding:6px 8px; border:1px solid var(--rosa-medio); border-radius:8px;
@@ -156,6 +161,8 @@
     padding:4px 6px 4px 12px; border-radius:999px; font-size:13px; white-space:nowrap;
   }
   .tag-chip input{ width:50px; padding:4px 6px; border:1px solid var(--rosa); border-radius:6px; text-align:center; }
+  .tag-chip .chip-campo{ display:inline-flex; align-items:center; gap:3px; font-size:11px; color:var(--texto-claro); }
+  .tag-chip .chip-preco{ width:72px; }
   .tag-chip button{
     border:none; background:transparent; color:var(--texto); cursor:pointer; font-size:16px;
     line-height:1; padding:2px 6px; border-radius:50%;
@@ -166,7 +173,11 @@
   }
   .opcoes-sugestoes{ display:flex; gap:8px; margin-top:8px; }
 
-  .tam-opcoes{ display:flex; gap:8px; margin-top:6px; }
+  .tam-opcoes{ display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .tam-grupo-titulo{ font-size:13px; font-weight:600; color:var(--rosa-escuro); margin:8px 0 -2px; }
+  .tam-detalhe-linha b{ min-width:20px; width:auto !important; }
+  .opcoes-combo .chip-campo{ display:none; }
+  .aviso-combo{ font-size:12px; color:var(--rosa-escuro); margin-top:6px; }
   .tam-botao{
     width:44px; height:44px; border-radius:10px; border:1px solid var(--rosa-medio);
     background:#fff; color:var(--texto); font-family:var(--serif); font-size:17px; font-weight:600;
@@ -232,7 +243,9 @@
   <header class="topo">
     <h1>Produtos</h1>
     <div style="display:flex; align-items:center; gap:12px;">
-      <span class="stat-estoque" id="valorEstoqueTotal">Valor em estoque: <b>R$ 0,00</b></span>
+      <span class="stat-estoque" id="valorEstoqueTotal">Valor em estoque: <b id="valorEstoqueNum">R$ 0,00</b>
+        <button type="button" class="olho-btn" id="olhoEstoque" onclick="alternarValorEstoque()" aria-label="Esconder valor"></button>
+      </span>
       <span id="emailLogado" style="font-size:13px; color:var(--texto-claro);"></span>
       <button class="btn btn-ghost btn-sm" id="btnSair">Sair</button>
     </div>
@@ -423,8 +436,7 @@ function valorEstoqueProduto(p){
     return totalQ * (Number(p.preco) || 0);
   }
   if(Array.isArray(p.cores) && p.cores.length){
-    const totalQ = p.cores.reduce((s,c) => s + (Number(c.estoque) || 0), 0);
-    return totalQ * (Number(p.preco) || 0);
+    return p.cores.reduce((s,c) => s + (Number(c.preco) || Number(p.preco) || 0) * (Number(c.estoque) || 0), 0);
   }
   if(p.estoque == null) return 0;
   return (Number(p.preco) || 0) * Number(p.estoque);
@@ -433,8 +445,25 @@ function valorEstoqueProduto(p){
 function atualizarValorEstoqueTotal(){
   const total = produtosCache.reduce((soma, p) => soma + valorEstoqueProduto(p), 0);
   const txt = 'R$ ' + total.toFixed(2).replace('.', ',');
-  $('valorEstoqueTotal').innerHTML = `Valor em estoque: <b>${txt}</b>`;
+  $('valorEstoqueNum').textContent = txt;
 }
+
+// Olhinho: borra/mostra o valor em estoque (lembra a escolha neste navegador)
+const OLHO_ABERTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OLHO_FECHADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
+function aplicarOlhoEstoque(){
+  let oculto = false;
+  try{ oculto = localStorage.getItem('pinkOcultarValorEstoque') === '1'; }catch(e){}
+  $('valorEstoqueTotal').classList.toggle('oculto', oculto);
+  $('olhoEstoque').innerHTML = oculto ? OLHO_FECHADO : OLHO_ABERTO;
+  $('olhoEstoque').setAttribute('aria-label', oculto ? 'Mostrar valor' : 'Esconder valor');
+}
+function alternarValorEstoque(){
+  const oculto = !$('valorEstoqueTotal').classList.contains('oculto');
+  try{ localStorage.setItem('pinkOcultarValorEstoque', oculto ? '1' : '0'); }catch(e){}
+  aplicarOlhoEstoque();
+}
+aplicarOlhoEstoque();
 
 function preencherFiltroCategorias(data){
   const cats = [...new Set(data.map(p => p.cat))].sort();
@@ -525,12 +554,11 @@ function abrirForm(produto){
   $('fTag').value = produto ? (produto.tag || '') : '';
   $('fAtivo').checked = produto ? produto.ativo !== false : true;
   sizesAtual = produto && Array.isArray(produto.sizes) ? produto.sizes.map(s => ({...s})) : [];
-  renderTamanhos();
   letrasAtual = produto && Array.isArray(produto.letras) ? produto.letras.map(l => ({...l})) : [];
   $('fTemLetras').checked = letrasAtual.length > 0;
   renderLetras();
-  opcoesAtual = produto && Array.isArray(produto.cores) ? produto.cores.map(c => ({ c: c.c, q: c.estoque != null ? c.estoque : null })) : [];
-  renderOpcoes();
+  opcoesAtual = produto && Array.isArray(produto.cores) ? produto.cores.map(c => ({ c: c.c, q: c.estoque != null ? c.estoque : null, preco: c.preco != null ? c.preco : null })) : [];
+  renderOpcoes();   // também desenha os tamanhos
   $('fFotoPrincipal').value = '';
   $('fFotosExtra').value = '';
   fotoPrincipalExistente = produto && produto.img ? produto.img : null;
@@ -555,13 +583,47 @@ function escapeHtml(s){
 function renderOpcoes(){
   const chips = opcoesAtual.map((o, i) =>
     `<span class="tag-chip">${escapeHtml(o.c)}
-      <input type="number" min="0" value="${o.q != null ? o.q : ''}" placeholder="∞" title="Estoque desta opção (em branco = sempre disponível)"
-        oninput="atualizarOpcaoQtd(${i}, this.value)">
+      <label class="chip-campo">qtd
+        <input type="number" min="0" value="${o.q != null ? o.q : ''}" placeholder="∞" title="Estoque desta opção (em branco = sempre disponível)"
+          oninput="atualizarOpcaoQtd(${i}, this.value)"></label>
+      <label class="chip-campo">R$
+        <input type="number" min="0" step="0.01" inputmode="decimal" class="chip-preco" value="${o.preco != null ? o.preco : ''}" placeholder="${$('fPreco').value || 'preço'}" title="Preço desta opção (em branco = usa o preço da peça)"
+          oninput="atualizarOpcaoPreco(${i}, this.value)"></label>
       <button type="button" onclick="removerOpcao(${i})" aria-label="Remover ${escapeHtml(o.c)}">&times;</button>
     </span>`
   ).join('');
   $('opcoesWrap').innerHTML = chips + `<input type="text" id="fOpcaoInput" placeholder="${opcoesAtual.length ? 'Adicionar outra...' : 'Ex: Ouro — digite e aperte Enter'}">`;
+  $('opcoesWrap').classList.toggle('opcoes-combo', modoCombo());
   $('fOpcaoInput').addEventListener('keydown', onOpcaoKeydown);
+  renderTamanhos();
+}
+
+// "Combo" = peça com opções (ex: Ouro / Ródio Branco) E tamanhos (ex: 16 / 18 / 20):
+// cada opção ganha os mesmos tamanhos, com preço e estoque separados (ex: 16 Ouro, 16 Ródio Branco...)
+function modoCombo(){ return opcoesAtual.length > 0 && sizesAtual.length > 0; }
+
+// Ajusta a lista de tamanhos depois que o usuário muda opções ou tamanhos
+function sincronizarCombos(){
+  const ordemT = opcoesTamanhoAtuais();
+  const tams = [...new Set(sizesAtual.map(s => s.t))].sort((a, b) => ordemT.indexOf(a) - ordemT.indexOf(b));
+  const precoBase = parseFloat($('fPreco').value) || 0;
+  const achar = (t, cor) => sizesAtual.find(s => s.t === t && (s.cor || null) === cor);
+  const novo = [];
+  if(opcoesAtual.length && tams.length){
+    opcoesAtual.forEach((o, oi) => tams.forEach(t => {
+      // a 1ª opção herda o preço/estoque que o tamanho já tinha antes de virar combo
+      const atual = achar(t, o.c) || (oi === 0 ? achar(t, null) : null);
+      const mesmoTam = sizesAtual.find(s => s.t === t);
+      novo.push(atual ? {...atual, cor: o.c} : { t, cor: o.c, preco: o.preco != null ? o.preco : (mesmoTam ? mesmoTam.preco : precoBase), estoque: null });
+    }));
+  } else {
+    tams.forEach(t => {
+      const atual = achar(t, null) || sizesAtual.find(s => s.t === t);
+      const { cor, ...resto } = atual;
+      novo.push(resto);
+    });
+  }
+  sizesAtual = novo;
 }
 
 function atualizarOpcaoQtd(i, valor){
@@ -569,12 +631,20 @@ function atualizarOpcaoQtd(i, valor){
 }
 window.atualizarOpcaoQtd = atualizarOpcaoQtd;
 
+// Preço próprio da opção (em branco = usa o preço da peça)
+function atualizarOpcaoPreco(i, valor){
+  const n = parseFloat(String(valor).replace(',', '.'));
+  opcoesAtual[i].preco = valor === '' || isNaN(n) ? null : Math.max(0, n);
+}
+window.atualizarOpcaoPreco = atualizarOpcaoPreco;
+
 function onOpcaoKeydown(e){
   if(e.key === 'Enter' || e.key === ','){
     e.preventDefault();
     adicionarOpcaoDoInput();
   } else if(e.key === 'Backspace' && e.target.value === '' && opcoesAtual.length){
     opcoesAtual.pop();
+    sincronizarCombos();
     renderOpcoes();
     $('fOpcaoInput').focus();
   }
@@ -583,7 +653,8 @@ function onOpcaoKeydown(e){
 function adicionarOpcao(val){
   val = (val || '').trim();
   if(val && !opcoesAtual.some(o => o.c.toLowerCase() === val.toLowerCase())){
-    opcoesAtual.push({ c: val, q: null });
+    opcoesAtual.push({ c: val, q: null, preco: null });
+    sincronizarCombos();
   }
   renderOpcoes();
 }
@@ -598,6 +669,7 @@ function adicionarOpcaoDoInput(){
 
 function removerOpcao(i){
   opcoesAtual.splice(i, 1);
+  sincronizarCombos();
   renderOpcoes();
 }
 window.removerOpcao = removerOpcao;
@@ -609,7 +681,7 @@ function atualizarSugestoesAnel(){
 /* ---- Tamanhos (PP/P/M/G, ou numeração de anel) ---- */
 let sizesAtual = [];
 const TAMANHOS_PADRAO = ['PP', 'P', 'M', 'G'];
-const TAMANHOS_ANEL = ['6', '8', '10', '12', '14', '16', '18', '20', '22', '24', '26'];
+const TAMANHOS_ANEL = Array.from({ length: 21 }, (_, i) => String(i + 6));   // 6 a 26, pares e ímpares
 
 function normalizarTexto(s){
   return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -631,7 +703,8 @@ function renderTamanhos(){
   $('tamOpcoesWrap').innerHTML = opcoes.map(t => `
     <button type="button" class="tam-botao ${sizesAtual.some(s => s.t === t) ? 'ativo' : ''}" data-t="${t}">${t}</button>
   `).join('');
-  $('tamDetalhesWrap').innerHTML = sizesAtual.map((s, i) => `
+  const linhas = sizesAtual.map((s, i) => `
+    ${s.cor && (i === 0 || sizesAtual[i-1].cor !== s.cor) ? `<div class="tam-grupo-titulo">${escapeHtml(s.cor)}</div>` : ''}
     <div class="tam-detalhe-linha">
       <b>${escapeHtml(s.t)}</b>
       <label>Preço (R$)<br>
@@ -644,6 +717,8 @@ function renderTamanhos(){
       </label>
     </div>
   `).join('');
+  $('tamDetalhesWrap').innerHTML = linhas + (modoCombo()
+    ? `<div class="aviso-combo">Cada opção tem os tamanhos marcados acima — preço e estoque de cada combinação ficam aqui.</div>` : '');
 }
 
 function atualizarSize(i, campo, valor){
@@ -656,10 +731,10 @@ $('tamOpcoesWrap').addEventListener('click', (e) => {
   const btn = e.target.closest('.tam-botao');
   if(!btn) return;
   const t = btn.dataset.t;
-  const idx = sizesAtual.findIndex(s => s.t === t);
-  if(idx === -1) sizesAtual.push({ t, preco: parseFloat($('fPreco').value) || 0, estoque: null });
-  else sizesAtual.splice(idx, 1);
-  renderTamanhos();
+  if(sizesAtual.some(s => s.t === t)) sizesAtual = sizesAtual.filter(s => s.t !== t);
+  else sizesAtual.push({ t, preco: parseFloat($('fPreco').value) || 0, estoque: null });
+  sincronizarCombos();
+  renderOpcoes();
 });
 
 /* ---- Letras (pingente com inicial) ---- */
@@ -710,7 +785,8 @@ $('fTemLetras').addEventListener('change', () => {
 $('fCat').addEventListener('input', () => {
   const opcoesValidas = opcoesTamanhoAtuais();
   sizesAtual = sizesAtual.filter(s => opcoesValidas.includes(s.t));
-  renderTamanhos();
+  sincronizarCombos();
+  renderOpcoes();
 });
 
 /* ---- Fotos (principal e extras), com opção de remover ---- */
@@ -806,7 +882,8 @@ $('formProduto').addEventListener('submit', async (e) => {
   try{
     const opcaoPendente = $('fOpcaoInput').value.trim();
     if(opcaoPendente && !opcoesAtual.some(o => o.c.toLowerCase() === opcaoPendente.toLowerCase())){
-      opcoesAtual.push({ c: opcaoPendente, q: null });
+      opcoesAtual.push({ c: opcaoPendente, q: null, preco: null });
+      sincronizarCombos();
     }
     const cod = $('fCod').value.trim().toUpperCase();
 
@@ -820,7 +897,9 @@ $('formProduto').addEventListener('submit', async (e) => {
       estoque: $('fEstoque').value === '' ? null : parseInt($('fEstoque').value, 10),
       ativo: $('fAtivo').checked,
       sizes: sizesAtual.length ? sizesAtual : null,
-      cores: opcoesAtual.length ? opcoesAtual.map(o => ({ c: o.c, estoque: o.q })) : null,
+      cores: !opcoesAtual.length ? null
+        : modoCombo() ? opcoesAtual.map(o => ({ c: o.c }))   // estoque/preço ficam em cada tamanho
+        : opcoesAtual.map(o => o.preco != null ? { c: o.c, estoque: o.q, preco: o.preco } : { c: o.c, estoque: o.q }),
       letras: $('fTemLetras').checked && letrasAtual.length ? letrasAtual : null,
     };
 
