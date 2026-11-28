@@ -207,6 +207,58 @@
   .ci .ci-tam{ font-size:.72rem; color:var(--texto-claro); }
   .card .add{ margin-top:auto; width:100%; padding:.7rem 1rem; font-size:.82rem; }
 
+  /* ---------- Janela do produto ---------- */
+  .card{ cursor:pointer; }
+  .card .tamanhos{ cursor:default; }
+  .card .abrir-det{ background:none; border:none; padding:0; font:inherit; color:inherit; text-align:left; text-transform:inherit; cursor:pointer; }
+  .card .abrir-det:hover{ color:var(--marrom); }
+  body.det-aberto{ overflow:hidden; }
+  .det{
+    margin:auto; padding:0; border:none; background:var(--branco); color:var(--texto);
+    width:min(980px, 94vw); max-width:none; max-height:92vh; max-height:92dvh; overflow:hidden;
+  }
+  .det::backdrop{ background:rgba(46,31,39,.5); }
+  .det-grid{ display:grid; grid-template-columns:1.05fr 1fr; max-height:inherit; }
+  .det-fotos{ min-width:0; padding:1.2rem; background:var(--fundo-foto); display:flex; flex-direction:column; gap:.7rem; }
+  .det-palco{ position:relative; height:min(600px, 72vh); display:flex; align-items:center; justify-content:center; }
+  .det-palco img{ width:100%; height:100%; object-fit:contain; }
+  .det-palco .gem{ width:80px; height:80px; color:var(--areia); }
+  .det-seta{ position:absolute; top:50%; transform:translateY(-50%); width:40px; height:40px; border:none; border-radius:50%; background:rgba(255,255,255,.9); color:var(--texto); font-size:1.5rem; line-height:1; cursor:pointer; padding-bottom:3px; }
+  .det-seta.ant{ left:0; } .det-seta.prox{ right:0; }
+  .det-minis{ display:flex; gap:.5rem; overflow-x:auto; }
+  .det-minis button{ flex:0 0 56px; height:70px; padding:0; border:1px solid transparent; background:none; cursor:pointer; }
+  .det-minis button.ativo{ border-color:var(--marrom); }
+  .det-minis img{ width:100%; height:100%; object-fit:cover; }
+  .det-info{ padding:3.4rem 2.2rem 2rem; overflow-y:auto; max-height:inherit; display:flex; flex-direction:column; }
+  .det-cat{ font-size:.75rem; color:var(--marrom); margin-bottom:.5rem; }
+  .det-info h2{ font-family:var(--serif); font-weight:400; font-size:2rem; margin-bottom:.7rem; }
+  .det-preco{ font-size:1.35rem; font-weight:600; margin-bottom:1.4rem; }
+  .det-preco small{ font-size:.85rem; font-weight:400; color:var(--texto-claro); text-decoration:line-through; margin-left:.5rem; }
+  .det-label{ font-size:.82rem; color:var(--texto-claro); margin-bottom:.5rem; }
+  .det-label b{ color:var(--texto); font-weight:600; }
+  .det-opcoes{ display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1.3rem; }
+  .det-opcoes button{ min-width:46px; min-height:44px; padding:.4rem .9rem; border:1px solid var(--rosa-medio); background:var(--branco); color:var(--texto); font-family:var(--sans); font-size:.9rem; cursor:pointer; }
+  .det-opcoes button:hover{ border-color:var(--marrom); }
+  .det-opcoes button.ativo{ background:var(--texto); border-color:var(--texto); color:#fff; }
+  .det-opcoes button[disabled]{ opacity:.4; text-decoration:line-through; cursor:not-allowed; }
+  .det-add{ width:100%; padding:1rem; font-size:.8rem; margin-top:auto; flex-shrink:0; }
+  .det-add[disabled]{ background:var(--linha); color:var(--texto-claro); cursor:not-allowed; }
+  .det-compartilhar{ display:block; width:100%; padding:.8rem .5rem .2rem; border:none; background:none; color:var(--marrom); font-family:var(--sans); font-size:.85rem; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .det-fechar{ position:absolute; top:.7rem; right:.7rem; z-index:3; width:40px; height:40px; border:none; border-radius:50%; background:rgba(255,255,255,.92); color:var(--texto); font-size:1.6rem; line-height:1; cursor:pointer; }
+  .det button:focus-visible, .card .abrir-det:focus-visible{ outline:2px solid var(--marrom); outline-offset:2px; }
+  @media (max-width:760px){
+    .det{ width:100vw; height:100vh; height:100dvh; max-height:none; overflow-y:auto; }
+    .det-grid{ display:flex; flex-direction:column; min-height:100%; max-height:none; }
+    .det-fotos{ padding:.6rem; }
+    .det-palco{ height:43vh; height:43dvh; }
+    .det-minis button{ flex-basis:44px; height:54px; }
+    .det-info{ flex:1; padding:1.3rem 1.2rem 0; overflow:visible; max-height:none; }
+    .det-info h2{ font-size:1.7rem; }
+    .det-rodape{ position:sticky; bottom:0; margin:auto -1.2rem 0; padding:.8rem 1.2rem calc(.8rem + env(safe-area-inset-bottom)); background:var(--branco); border-top:1px solid var(--linha); }
+    .det-fechar{ position:fixed; }
+  }
+  @media (min-width:761px){ .det-rodape{ padding-top:.6rem; } }
+
   /* ---------- Instagram ---------- */
   .insta{ background:var(--branco); }
   .insta-wrap{ text-align:center; }
@@ -413,7 +465,7 @@
     </div>
     <div class="menu-barra" id="menuBarra">
       <nav class="nav-links container" id="navLinks" onclick="if(event.target.tagName==='A') $('menuBarra').classList.remove('aberto')">
-        <a href="#produtos" onclick="filtrarPor('Novidades')">Lançamentos</a>
+        <a href="#novidades" onclick="event.preventDefault(); filtrarPor('Novidades')">Lançamentos</a>
         <a href="#produtos">Semijoias</a>
         <a href="#vouchers">Vale-presente</a>
         <a href="#sobre">Sobre</a>
@@ -428,7 +480,7 @@
       <div class="sec-head">
         <p class="eyebrow">Selecionadas para você</p>
         <h2>Nossa coleção</h2>
-        <p>Toque em uma peça para adicioná-la à sacola</p>
+        <p>Toque em uma peça para ver de perto e escolher o tamanho</p>
       </div>
       <div class="busca-box">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
@@ -634,6 +686,15 @@
     </div>
   </div>
 
+  <!-- ====== JANELA DO PRODUTO ====== -->
+  <dialog class="det" id="detalhe" aria-labelledby="detNome">
+    <button type="button" class="det-fechar" data-acao="fechar" aria-label="Fechar">×</button>
+    <div class="det-grid">
+      <div class="det-fotos" id="detFotos"></div>
+      <div class="det-info" id="detInfo"></div>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -765,7 +826,17 @@ function aplicarCategoriaDaUrl(scroll){
   const cat = slug ? CATEGORIAS.find(c => slugify(c.nome)===slug) : null;
   filtrarPor(cat ? cat.nome : 'Todos', { updateUrl:false, scroll:!!scroll });
 }
-window.addEventListener('popstate', () => aplicarCategoriaDaUrl(true));
+window.addEventListener('popstate', e => {
+  if(ignorarVoltar){ ignorarVoltar = false; return; }        // fechamos a janela do produto pelo X
+  const peca = pecaDaUrl();
+  if(peca){ mostrarDetalhe(peca, 0); return; }               // link de uma peça (ou "avançar" do navegador)
+  const estavaAberto = $('detalhe').open;
+  if(estavaAberto) $('detalhe').close();                     // "voltar" do celular fecha a janela do produto
+  const slug = location.hash.slice(1);
+  const cat = !slug ? 'Todos' : (CATEGORIAS.find(c => slugify(c.nome) === slug) || {}).nome;
+  if(!cat || cat === filtroAtivo) return;                    // âncoras do menu (#sobre, #cuidados...) não mexem no filtro
+  aplicarCategoriaDaUrl(!estavaAberto);
+});
 
 // ---- Render produtos ----
 // Peça entra em "Novidades" se tem campo `data` (AAAA-MM-DD, data que foi colocada no site) de até 30 dias atrás
@@ -849,7 +920,7 @@ function renderProdutos(){
       ? `<button class="btn add esg" disabled>Esgotado</button>`
       : `<button class="btn btn-primary add" onclick="adicionar(${p.id})">Adicionar</button>`;
     return `
-    <article class="card${fora?' card-esg':''}"${fotos.length > 1 ? ` onmouseenter="carHover(${p.id})"` : ''}>
+    <article class="card${fora?' card-esg':''}" data-id="${p.id}"${fotos.length > 1 ? ` onmouseenter="carHover(${p.id})"` : ''}>
       <div class="foto">
         ${p.tag ? `<span class="tag">${p.tag}</span>` : ''}
         ${fora ? `<span class="tag tag-esg">Esgotado</span>` : ''}
@@ -869,7 +940,7 @@ function renderProdutos(){
       </div>
       <div class="info">
         <span class="cat-label">${p.cat}${p.cod ? ` · ${p.cod}` : ''}</span>
-        <h3>${p.nome}</h3>
+        <h3><button type="button" class="abrir-det">${p.nome}</button></h3>
         ${corpo}
         ${botao}
       </div>
@@ -994,6 +1065,158 @@ function carHover(id){
 }
 
 // (O feed do Instagram agora é o widget Behold, embutido direto no HTML da seção.)
+
+// ---- Janela do produto (foto grande + escolha de tamanho/opção) ----
+let detId = null, detFoto = 0, ignorarVoltar = false;
+const escDet = t => String(t ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const produtoDet = () => PRODUTOS.find(p => p.id === detId);
+
+// Se a escolha atual está esgotada, começa pela primeira que tem estoque
+function garantirEscolha(p){
+  const ajustar = (lista, sel, campo, trocar) => {
+    if(lista[sel[p.id] ?? 0]?.[campo] !== 0) return;
+    const i = lista.findIndex(x => x[campo] !== 0);
+    if(i > -1) trocar(p.id, i);
+  };
+  if(temCombo(p)) return;                       // idxCombo já faz isso
+  if(temTamanhos(p))    ajustar(p.sizes,  selecionado, 'estoque', selecTam);
+  else if(temLetras(p)) ajustar(p.letras, letraSel,    'q',       selecLetra);
+  else if(temCores(p))  ajustar(p.cores,  corSel,      'estoque', selecCor);
+}
+
+// Link de cada peça, pelo código. Ex: CLA-03 -> pinkacessorium.com.br/#peca-cla-03
+function hashPeca(p){ return '#peca-' + (p.cod ? slugify(p.cod) : 'id-' + p.id); }
+function linkPeca(p){ return location.origin + location.pathname + hashPeca(p); }
+function pecaDaUrl(){
+  const h = location.hash.toLowerCase();
+  return h.startsWith('#peca-') ? PRODUTOS.find(p => p.ativo !== false && hashPeca(p) === h) : null;
+}
+
+// Mostra a peça na janela (sem mexer no histórico do navegador)
+function mostrarDetalhe(p, foto){
+  detId = p.id; detFoto = foto || 0;
+  garantirEscolha(p);
+  renderDetFotos(); renderDetInfo();
+  if(!$('detalhe').open) $('detalhe').showModal();
+  $('detalhe').scrollTop = 0; $('detInfo').scrollTop = 0;
+  document.body.classList.add('det-aberto');
+  history.replaceState({ detalhe: p.id }, '', location.pathname + location.search + hashPeca(p));
+}
+
+function abrirDetalhe(id, foto){
+  const p = PRODUTOS.find(x => x.id === id);
+  if(!p) return;
+  history.pushState({ detalhe: id }, '', location.pathname + location.search + hashPeca(p));
+  mostrarDetalhe(p, foto);
+}
+
+// Quem chega pelo link de uma peça: deixa a loja "por trás", pra fechar/voltar cair nela
+function abrirPecaDoLink(){
+  const p = pecaDaUrl();
+  const base = location.pathname + location.search;
+  history.replaceState(null, '', base);
+  if(p) abrirDetalhe(p.id, 0);
+  else if(PRODUTOS.length) toast('Essa peça não está mais disponível');
+}
+
+// Celular: abre o menu de compartilhar. PC: copia o link.
+async function compartilharPeca(botao){
+  const p = produtoDet(), url = linkPeca(p);
+  if(navigator.share && window.matchMedia('(pointer: coarse)').matches){
+    try{ await navigator.share({ title: `${p.nome} · ${CONFIG.nomeLoja}`, url }); return; }
+    catch(e){ if(e.name === 'AbortError') return; }   // a cliente desistiu; outros erros: copia o link
+  }
+  try{
+    await navigator.clipboard.writeText(url);
+    botao.textContent = 'Link copiado!';
+    setTimeout(() => { botao.textContent = 'Compartilhar'; }, 2000);
+  }catch(e){ window.prompt('Copie o link da peça:', url); }
+}
+
+function renderDetFotos(){
+  const p = produtoDet();
+  const fotos = fotosDe(p).map(f => typeof f === 'string' ? f : f.src);
+  const n = fotos.length;
+  $('detFotos').innerHTML = `
+    <div class="det-palco">
+      ${n ? `<img src="${escDet(fotos[detFoto])}" alt="${escDet(p.nome)}">` : GEM}
+      ${n > 1 ? `<button type="button" class="det-seta ant" data-acao="foto" data-i="${(detFoto-1+n)%n}" aria-label="Foto anterior">‹</button>
+      <button type="button" class="det-seta prox" data-acao="foto" data-i="${(detFoto+1)%n}" aria-label="Próxima foto">›</button>` : ''}
+    </div>
+    ${n > 1 ? `<div class="det-minis">${fotos.map((f,i) => `<button type="button" class="${i===detFoto?'ativo':''}" data-acao="foto" data-i="${i}" aria-label="Ver foto ${i+1}"><img src="${escDet(f)}" alt=""></button>`).join('')}</div>` : ''}`;
+}
+
+function renderDetInfo(){
+  const p = produtoDet();
+  let preco = p.preco, disponivel = true, grupos = '';
+  const grupo = (titulo, acao, itens, atual) => {
+    const marcado = itens.find(x => x.i === atual);
+    return `<div class="det-label">${titulo}: <b>${marcado ? escDet(marcado.txt) : ''}</b></div>
+      <div class="det-opcoes">${itens.map(x => `<button type="button" class="${x.i===atual?'ativo':''}" aria-pressed="${x.i===atual}" data-acao="${acao}" data-i="${x.i}" ${x.esg?'disabled':''}>${escDet(x.txt)}</button>`).join('')}</div>`;
+  };
+  if(temCombo(p)){
+    const idx = idxCombo(p), atual = p.sizes[idx], cores = coresDoCombo(p);
+    grupos = grupo('Opção', 'comboCor', cores.map((c,i) => ({ i, txt:c, esg:p.sizes.filter(s => s.cor===c).every(s => s.estoque===0) })), cores.indexOf(atual.cor))
+           + grupo('Tamanho', 'comboTam', p.sizes.map((s,i) => ({ i, txt:s.t, esg:s.estoque===0, cor:s.cor })).filter(x => x.cor===atual.cor), idx);
+    preco = Number(atual.preco) || p.preco; disponivel = atual.estoque !== 0;
+  } else if(temTamanhos(p)){
+    const idx = selecionado[p.id] ?? 0;
+    grupos = grupo('Tamanho', 'tam', p.sizes.map((s,i) => ({ i, txt:s.t, esg:s.estoque===0 })), idx);
+    preco = p.sizes[idx].preco; disponivel = p.sizes[idx].estoque !== 0;
+  } else if(temLetras(p)){
+    const idx = letraSel[p.id] ?? 0;
+    grupos = grupo('Letra', 'letra', p.letras.map((L,i) => ({ i, txt:L.l, esg:L.q===0 })), idx);
+    disponivel = p.letras[idx].q !== 0;
+  } else if(temCores(p)){
+    const idx = corSel[p.id] ?? 0;
+    grupos = grupo('Opção', 'cor', p.cores.map((c,i) => ({ i, txt:c.c, esg:c.estoque===0 })), idx);
+    preco = precoCor(p, idx); disponivel = p.cores[idx].estoque !== 0;
+  }
+  if(esgotado(p)) disponivel = false;
+  $('detInfo').innerHTML = `
+    <div class="det-cat">${escDet(p.cat)}${p.cod ? ` · ${escDet(p.cod)}` : ''}</div>
+    <h2 id="detNome">${escDet(p.nome)}</h2>
+    <div class="det-preco">${preco ? brl(preco) : 'Sob consulta'}${!grupos && preco && p.de ? `<small>${brl(p.de)}</small>` : ''}</div>
+    ${grupos}
+    <div class="det-rodape"><button type="button" class="btn btn-primary det-add" data-acao="adicionar" ${disponivel?'':'disabled'}>${disponivel ? 'Adicionar à sacola' : 'Esgotado'}</button>
+      <button type="button" class="det-compartilhar" data-acao="compartilhar" aria-live="polite">Compartilhar</button></div>`;
+}
+
+$('detalhe').addEventListener('click', e => {
+  if(e.target === $('detalhe')){ $('detalhe').close(); return; }   // clique fora da janela
+  const b = e.target.closest('[data-acao]');
+  if(!b || b.disabled) return;
+  const p = produtoDet(), i = Number(b.dataset.i), acao = b.dataset.acao;
+  if(acao === 'fechar') return $('detalhe').close();
+  if(acao === 'foto'){
+    const classe = b.classList.contains('prox') ? '.prox' : b.classList.contains('ant') ? '.ant' : '.det-minis .ativo';
+    detFoto = i; renderDetFotos();
+    $('detFotos').querySelector(classe)?.focus({ preventScroll:true });
+    return;
+  }
+  if(acao === 'compartilhar'){ compartilharPeca(b); return; }
+  if(acao === 'adicionar'){ $('detalhe').close(); adicionar(p.id); return; }
+  if(acao === 'comboCor') selecComboCor(p.id, coresDoCombo(p)[i]);
+  if(acao === 'comboTam') selecComboTam(p.id, i);
+  if(acao === 'tam')   selecTam(p.id, i);
+  if(acao === 'letra') selecLetra(p.id, i);
+  if(acao === 'cor')   selecCor(p.id, i);
+  renderDetInfo();
+  $('detInfo').querySelector(`[data-acao="${acao}"][data-i="${i}"]`)?.focus({ preventScroll:true });
+});
+$('detalhe').addEventListener('close', () => {
+  document.body.classList.remove('det-aberto');
+  if(history.state && history.state.detalhe){ ignorarVoltar = true; history.back(); }
+});
+// Clique no card abre a janela (menos nos botões de tamanho, setas e "Adicionar")
+$('produtosGrid').addEventListener('click', e => {
+  const card = e.target.closest('.card');
+  if(!card || e.target.closest('.tamanhos')) return;
+  const botao = e.target.closest('button');
+  if(botao && !botao.classList.contains('abrir-det')) return;
+  const car = card.querySelector('.carousel');
+  abrirDetalhe(Number(card.dataset.id), car ? Number(car.dataset.idx) : 0);
+});
 
 // ---- Carrinho ----
 function salvar(){ localStorage.setItem('pinkCarrinho', JSON.stringify(carrinho)); }
@@ -1225,7 +1448,12 @@ atualizarCarrinho();
 $('nomeInput').value = localStorage.getItem('pinkNome') || '';
 if(localStorage.getItem('pinkEntrega')) $('entregaSelect').value = localStorage.getItem('pinkEntrega');
 if(localStorage.getItem('pinkPagamento')) $('pagamentoSelect').value = localStorage.getItem('pinkPagamento');
-carregarProdutos().then(() => aplicarCategoriaDaUrl(!!location.hash));   // carrega o catálogo do Supabase e então aplica a categoria da URL
+// carrega o catálogo do Supabase e então abre a peça ou aplica a categoria da URL
+carregarProdutos().then(() => {
+  const ehPeca = location.hash.toLowerCase().startsWith('#peca-');
+  aplicarCategoriaDaUrl(!!location.hash && !ehPeca);
+  if(ehPeca) abrirPecaDoLink();
+});
 </script>
 </body>
 </html>

@@ -174,6 +174,8 @@
   .opcoes-sugestoes{ display:flex; gap:8px; margin-top:8px; }
 
   .tam-opcoes{ display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .cores-anel{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; font-size:13px; color:var(--texto-claro); }
+  .cores-anel .tam-botao{ width:auto; padding:0 14px; font-family:inherit; font-size:14px; }
   .tam-grupo-titulo{ font-size:13px; font-weight:600; color:var(--rosa-escuro); margin:8px 0 -2px; }
   .tam-detalhe-linha b{ min-width:20px; width:auto !important; }
   .opcoes-combo .chip-campo{ display:none; }
@@ -342,6 +344,7 @@
         <div class="campo full">
           <label id="labelTamanhos">Tamanhos (opcional — PP / P / M / G)</label>
           <div class="tam-opcoes" id="tamOpcoesWrap"></div>
+          <div class="cores-anel" id="coresAnelWrap" style="display:none;"></div>
           <div class="tam-detalhes" id="tamDetalhesWrap"></div>
           <div class="ajuda">Marque os tamanhos que essa peça tem. Pra cada um, informe o preço (e o estoque, se quiser controlar separado).</div>
         </div>
@@ -680,6 +683,7 @@ function atualizarSugestoesAnel(){
 
 /* ---- Tamanhos (PP/P/M/G, ou numeração de anel) ---- */
 let sizesAtual = [];
+const CORES_ANEL = ['Ouro', 'Ródio Branco'];
 const TAMANHOS_PADRAO = ['PP', 'P', 'M', 'G'];
 const TAMANHOS_ANEL = Array.from({ length: 21 }, (_, i) => String(i + 6));   // 6 a 26, pares e ímpares
 
@@ -703,10 +707,20 @@ function renderTamanhos(){
   $('tamOpcoesWrap').innerHTML = opcoes.map(t => `
     <button type="button" class="tam-botao ${sizesAtual.some(s => s.t === t) ? 'ativo' : ''}" data-t="${t}">${t}</button>
   `).join('');
-  const linhas = sizesAtual.map((s, i) => `
-    ${s.cor && (i === 0 || sizesAtual[i-1].cor !== s.cor) ? `<div class="tam-grupo-titulo">${escapeHtml(s.cor)}</div>` : ''}
+  // Botões de cor junto da numeração: marcar Ouro e Ródio Branco cria "Nº 9 Ouro", "Nº 9 Ródio Branco"...
+  $('coresAnelWrap').style.display = ehCategoriaAnel() ? 'flex' : 'none';
+  $('coresAnelWrap').innerHTML = 'Cores de cada número: ' + CORES_ANEL.map(c =>
+    `<button type="button" class="tam-botao ${opcoesAtual.some(o => o.c.toLowerCase() === c.toLowerCase()) ? 'ativo' : ''}" data-c="${c}">${c}</button>`
+  ).join('');
+
+  // Nos combos, agrupa por número (Nº 9: Ouro / Ródio Branco); o índice original é mantido nos campos
+  const ordemCor = opcoesAtual.map(o => o.c);
+  const ordenados = sizesAtual.map((s, i) => ({ s, i })).sort((a, b) =>
+    (opcoes.indexOf(a.s.t) - opcoes.indexOf(b.s.t)) || (ordemCor.indexOf(a.s.cor) - ordemCor.indexOf(b.s.cor)));
+  const linhas = (modoCombo() ? ordenados : sizesAtual.map((s, i) => ({ s, i }))).map(({ s, i }, pos, arr) => `
+    ${s.cor && (pos === 0 || arr[pos-1].s.t !== s.t) ? `<div class="tam-grupo-titulo">${ehCategoriaAnel() ? 'Nº ' : ''}${escapeHtml(s.t)}</div>` : ''}
     <div class="tam-detalhe-linha">
-      <b>${escapeHtml(s.t)}</b>
+      <b>${escapeHtml(s.cor || s.t)}</b>
       <label>Preço (R$)<br>
         <input type="number" step="0.01" min="0" value="${s.preco != null ? s.preco : ''}"
           oninput="atualizarSize(${i},'preco',this.value)">
@@ -718,7 +732,7 @@ function renderTamanhos(){
     </div>
   `).join('');
   $('tamDetalhesWrap').innerHTML = linhas + (modoCombo()
-    ? `<div class="aviso-combo">Cada opção tem os tamanhos marcados acima — preço e estoque de cada combinação ficam aqui.</div>` : '');
+    ? `<div class="aviso-combo">Cada número tem as cores marcadas, com preço e estoque separados. Se uma combinação não existir, coloque estoque 0.</div>` : '');
 }
 
 function atualizarSize(i, campo, valor){
@@ -726,6 +740,14 @@ function atualizarSize(i, campo, valor){
   else sizesAtual[i].estoque = valor === '' ? null : Math.max(0, parseInt(valor, 10) || 0);
 }
 window.atualizarSize = atualizarSize;
+
+$('coresAnelWrap').addEventListener('click', (e) => {
+  const btn = e.target.closest('.tam-botao');
+  if(!btn) return;
+  const i = opcoesAtual.findIndex(o => o.c.toLowerCase() === btn.dataset.c.toLowerCase());
+  if(i === -1) adicionarOpcao(btn.dataset.c);
+  else removerOpcao(i);
+});
 
 $('tamOpcoesWrap').addEventListener('click', (e) => {
   const btn = e.target.closest('.tam-botao');
