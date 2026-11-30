@@ -216,6 +216,48 @@
     line-height:1; padding:2px 5px; border-radius:50%;
   }
   .letra-chip button:hover{ background:var(--rosa); color:#fff; }
+
+  /* ---- Fechar pedido ---- */
+  header.topo, header.topo > div{ flex-wrap:wrap; row-gap:10px; }
+  #dlgPedido{ border:none; border-radius:18px; padding:26px 28px; width:min(980px, 95vw); max-width:none; max-height:92vh; max-height:92dvh; overflow-y:auto; color:var(--texto); box-shadow:var(--sombra); }
+  #dlgPedido::backdrop{ background:rgba(74,47,61,.4); }
+  #dlgPedido textarea{ padding:10px 12px; border:1px solid var(--rosa-medio); border-radius:10px; background:var(--rosa-bg); color:var(--texto); font-size:14px; line-height:1.5; }
+  .p-topo{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  .p-x, .p-tirar{ border:none; background:none; color:var(--texto-claro); font-size:24px; line-height:1; cursor:pointer; min-width:36px; min-height:36px; }
+  .p-grade{ display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+  .p-grade > div{ min-width:0; }
+  #pResultados{ max-height:340px; overflow-y:auto; }
+  .p-res{ display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--rosa-suave); }
+  .p-res img, .p-semfoto{ width:52px; height:52px; object-fit:cover; border-radius:8px; background:var(--rosa-suave); flex-shrink:0; }
+  .p-res-nome{ font-size:14px; margin-bottom:6px; }
+  .p-res-nome small, .p-item-nome small{ color:var(--texto-claro); font-size:12px; }
+  .p-vars{ display:flex; flex-wrap:wrap; gap:6px; }
+  .p-vars button{ border:1px solid var(--rosa); background:#fff; color:var(--rosa-escuro); border-radius:8px; padding:7px 10px; font-size:13px; cursor:pointer; text-align:left; }
+  .p-vars button:hover{ background:var(--rosa-suave); }
+  .p-vars button:disabled, .p-qtd button:disabled{ opacity:.45; cursor:not-allowed; }
+  .p-extras{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .p-item{ display:grid; grid-template-columns:1fr auto auto auto; gap:4px 10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--rosa-suave); font-size:14px; }
+  .p-item-nome small{ display:block; }
+  .p-qtd{ display:flex; align-items:center; gap:6px; }
+  .p-qtd button{ width:32px; height:32px; border:1px solid var(--rosa-medio); border-radius:8px; background:#fff; color:var(--texto); cursor:pointer; padding:0; }
+  .p-qtd span{ min-width:20px; text-align:center; }
+  .p-preco{ font-size:13px; color:var(--texto-claro); white-space:nowrap; }
+  .p-preco input{ width:80px; padding:6px 8px; border:1px solid var(--rosa-medio); border-radius:8px; background:var(--rosa-bg); color:var(--texto); }
+  .p-aviso{ grid-column:1 / -1; color:var(--verm); font-size:13px; }
+  .p-vazio{ color:var(--texto-claro); font-size:14px; margin:12px 0; }
+  .p-totais{ display:flex; justify-content:space-between; align-items:baseline; padding:14px 0; }
+  .p-totais b{ font-size:22px; font-weight:600; }
+  .p-botoes{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:14px; }
+  @media (max-width:760px){
+    #telaPainel table{ display:block; overflow-x:auto; }   /* a tabela desliza sem alargar a página */
+    #dlgPedido{ width:100vw; height:100vh; height:100dvh; max-height:none; border-radius:0; padding:18px 16px 28px; }
+    .p-grade{ grid-template-columns:1fr; gap:14px; }
+    .p-item{ grid-template-columns:1fr auto auto; }
+    .p-item-nome{ grid-column:1 / -1; }
+    .p-qtd{ justify-self:start; }
+    .p-botoes .btn{ flex:1 1 auto; }
+    #dlgPedido input, #dlgPedido select, #dlgPedido textarea{ font-size:16px; }
+  }
 </style>
 </head>
 <body>
@@ -248,6 +290,7 @@
       <span class="stat-estoque" id="valorEstoqueTotal">Valor em estoque: <b id="valorEstoqueNum">R$ 0,00</b>
         <button type="button" class="olho-btn" id="olhoEstoque" onclick="alternarValorEstoque()" aria-label="Esconder valor"></button>
       </span>
+      <button type="button" class="btn btn-primary btn-sm" id="btnAbrirPedido">Fechar pedido</button>
       <span id="emailLogado" style="font-size:13px; color:var(--texto-claro);"></span>
       <button class="btn btn-ghost btn-sm" id="btnSair">Sair</button>
     </div>
@@ -269,6 +312,49 @@
     <tbody id="corpoTabela"></tbody>
   </table>
 </div>
+
+<!-- ===== Fechar pedido ===== -->
+<dialog id="dlgPedido" aria-labelledby="pTituloDlg">
+  <div class="p-topo"><h2 id="pTituloDlg">Fechar pedido</h2><button type="button" class="p-x" id="btnFecharDlg" aria-label="Fechar janela">&times;</button></div>
+
+  <div id="pedidoMontar" class="p-grade">
+    <div>
+      <div class="campo"><label for="pCliente">Nome da cliente</label><input type="text" id="pCliente" autocomplete="off" placeholder="Ex: Gi Kolling"></div>
+      <details>
+        <summary>Colar o pedido que a cliente mandou pelo site</summary>
+        <textarea id="pColado" style="width:100%;" aria-label="Mensagem do pedido" placeholder="Cole aqui a mensagem do WhatsApp"></textarea>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnLerColado">Adicionar peças</button>
+      </details>
+      <div class="ajuda" id="pColadoStatus" aria-live="polite"></div>
+      <div class="campo" style="margin-top:12px;"><label for="pBusca">Adicionar peça</label><input type="search" id="pBusca" placeholder="Nome ou código da peça" autocomplete="off"></div>
+      <div id="pResultados"></div>
+      <div id="pExtras" class="p-extras"></div>
+    </div>
+    <div>
+      <div id="pItens"></div>
+      <div id="pTotais" class="p-totais"></div>
+      <div class="campo"><label for="pPagamento">Forma de pagamento</label><select id="pPagamento"></select></div>
+      <details><summary>Ver a mensagem</summary><textarea id="pMensagem" readonly rows="12" style="width:100%;" aria-label="Mensagem do pedido"></textarea></details>
+      <div class="erro" id="erroPedido" role="alert" style="white-space:pre-line;"></div>
+      <div class="p-botoes">
+        <button type="button" class="btn btn-ghost" id="btnLimparPedido">Limpar</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmarPedido">Fechar e dar baixa</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pedidoPronto" style="display:none;">
+    <h3 id="pProntoTitulo" aria-live="polite"></h3>
+    <p class="ajuda" id="pProntoTexto" style="font-size:14px;"></p>
+    <textarea id="pMensagemPronta" readonly rows="18" style="width:100%;" aria-label="Mensagem do pedido"></textarea>
+    <div class="p-botoes">
+      <button type="button" class="btn btn-excluir" id="btnDesfazerPedido">Desfazer baixa</button>
+      <button type="button" class="btn btn-ghost" id="btnNovoPedido">Novo pedido</button>
+      <button type="button" class="btn btn-ghost" id="btnWhatsPedido">Abrir no WhatsApp</button>
+      <button type="button" class="btn btn-primary" id="btnCopiarPedido">Copiar mensagem</button>
+    </div>
+  </div>
+</dialog>
 
 <!-- ===== Modal: novo/editar produto ===== -->
 <div id="modalForm">
@@ -954,6 +1040,310 @@ $('formProduto').addEventListener('submit', async (e) => {
     $('btnSalvarForm').disabled = false;
   }
 });
+
+/* ═══════════════ FECHAR PEDIDO ═══════════════
+   Monta o pedido da cliente, dá baixa no estoque e gera a mensagem padrão. */
+const PEDIDO_PAGAMENTOS = [   // aparecem no final da mensagem — edite aqui
+  'Pix - 13996766780 Gabriela Bechelli D M',
+  'Dinheiro',
+  'Cartão de crédito - link (online)',
+  'Cartão de crédito - aproximação (presencial)',
+];
+const PEDIDO_EXTRAS = [       // não são peças: somam no total, mas não no "total de peças" nem no estoque
+  { nome: 'Sacolinha branca', preco: 3 },
+  { nome: 'Cartão de mensagem', preco: 1 },
+];
+const CHAVE_PEDIDO = 'pinkPedidoAtual';
+const pedidoVazio = () => ({ cliente: '', pag: -1, itens: [], estado: 'aberto', baixas: [] });   // estado: aberto | fechando | fechado | desfeito
+let pedido = pedidoVazio();
+try{ pedido = { ...pedido, ...JSON.parse(localStorage.getItem(CHAVE_PEDIDO) || '{}') }; }catch(e){}
+let pedidoOcupado = false;
+
+function salvarPedido(){ try{ localStorage.setItem(CHAVE_PEDIDO, JSON.stringify(pedido)); }catch(e){} }
+const reais = n => 'R$ ' + Number(n).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?=,))/g, '.');
+const centavos = n => Math.round(Number(n) * 100);
+
+/* ---- Variações: cada jeito de vender uma peça (simples, tamanho, opção + tamanho, letra ou opção) ---- */
+function variacoes(p){
+  if(Array.isArray(p.sizes) && p.sizes.length) return p.sizes.map(s => ({
+    v: { tipo:'size', t:s.t, cor:s.cor || null }, rotulo: s.cor ? `${s.cor} · ${s.t}` : s.t, sufixo: s.cor ? ` (${s.cor} · ${s.t})` : ` (${s.t})`,
+    preco: Number(s.preco) || Number(p.preco) || 0, estoque: s.estoque ?? null }));
+  if(Array.isArray(p.letras) && p.letras.length) return p.letras.map(l => ({
+    v: { tipo:'letra', l:l.l }, rotulo: l.l, sufixo: ` "${l.l}"`, preco: Number(p.preco) || 0, estoque: l.q ?? null }));
+  if(Array.isArray(p.cores) && p.cores.length) return p.cores.map(c => ({
+    v: { tipo:'cor', c:c.c }, rotulo: c.c, sufixo: ` (${c.c})`, preco: Number(c.preco) || Number(p.preco) || 0, estoque: c.estoque ?? null }));
+  return [{ v: { tipo:'simples' }, rotulo: '', sufixo: '', preco: Number(p.preco) || 0, estoque: p.estoque ?? null }];
+}
+const chaveV = v => [v.tipo, v.t, v.cor, v.l, v.c].map(x => x ?? '').join('|');
+const acharVariacao = (p, v) => variacoes(p).find(x => chaveV(x.v) === chaveV(v));
+// Campos do produto com o estoque daquela variação somado de "delta" (não mexe em quem não controla estoque)
+function comEstoque(p, v, delta){
+  const soma = n => n == null ? n : Number(n) + delta;
+  if(v.tipo === 'size')  return { sizes:  p.sizes.map(s => s.t === v.t && (s.cor || null) === v.cor ? { ...s, estoque: soma(s.estoque) } : s) };
+  if(v.tipo === 'letra') return { letras: p.letras.map(l => l.l === v.l ? { ...l, q: soma(l.q) } : l) };
+  if(v.tipo === 'cor')   return { cores:  p.cores.map(c => c.c === v.c ? { ...c, estoque: soma(c.estoque) } : c) };
+  return { estoque: soma(p.estoque) };
+}
+
+/* ---- Itens do pedido ---- */
+function adicionarAoPedido(p, variacao, qtd){
+  const chave = p.id + ':' + chaveV(variacao.v);
+  let item = pedido.itens.find(i => i.chave === chave);
+  if(!item){
+    item = { chave, id: p.id, v: variacao.v, cod: p.cod, nome: p.nome + variacao.sufixo, preco: variacao.preco, qtd: 0 };
+    pedido.itens.push(item);
+  }
+  item.qtd += qtd;
+}
+function adicionarExtra(nome, preco, qtd){
+  const chave = 'extra:' + nome;
+  let item = pedido.itens.find(i => i.chave === chave);
+  if(!item){ item = { chave, extra: true, nome, preco, qtd: 0 }; pedido.itens.push(item); }
+  item.qtd += qtd;
+}
+function estoqueDoItem(i){
+  if(i.extra) return null;
+  const p = produtosCache.find(x => x.id === i.id), v = p && acharVariacao(p, i.v);
+  return v ? v.estoque : 0;
+}
+const totalPecas  = () => pedido.itens.reduce((s, i) => s + (i.extra ? 0 : i.qtd), 0);
+const totalPedido = () => pedido.itens.reduce((s, i) => s + centavos(i.preco) * i.qtd, 0) / 100;
+
+function mensagemDoPedido(){
+  const linhas = pedido.itens.map(i => `${i.qtd}x ${i.nome} - ${reais(i.preco)}${i.qtd > 1 ? ' cada' : ''}`);
+  return `PEDIDO - ${pedido.cliente.trim().toUpperCase()}\n\n${linhas.join('\n')}\n\n---\nTOTAL DE PEÇAS: ${totalPecas()}\nTOTAL: ${reais(totalPedido())}\n\nFORMA DE PAGAMENTO:\n`
+    + PEDIDO_PAGAMENTOS.map((t, i) => `[${i === pedido.pag ? 'x' : ' '}] ${t}`).join('\n');
+}
+
+/* ---- Ler o pedido que a cliente mandou pelo site (mensagem do WhatsApp) ---- */
+const numeroBR = t => Number(String(t).replace(/[^\d,]/g, '').replace(',', '.'));
+function lerPedidoColado(texto){
+  const naoAchei = []; let achei = 0;
+  texto.split('\n').map(l => l.replace(/ /g, ' ').replace(/^[\s•*·-]+|[\s*]+$/g, '')).forEach(l => {
+    let m = l.match(/^Meu nome é:\s*(.+)$/i);
+    if(m){ pedido.cliente = m[1].trim(); return; }
+    m = l.match(/^Forma de pagamento:\s*(.+)$/i);
+    if(m){ const f = m[1].trim().toLowerCase(); pedido.pag = f === 'pix' ? 0 : f === 'dinheiro' ? 1 : -1; return; }
+    m = l.match(/^(\d+)x\s+(.+?):\s*(R\$.+|Grátis)$/);
+    if(m){   // sacolinha / cartão de mensagem
+      const total = /^Grátis/.test(m[3]) ? 0 : numeroBR(m[3]);
+      if(total > 0) adicionarExtra(m[2], total / Number(m[1]), Number(m[1]));
+      return;
+    }
+    m = l.match(/^(?:\[([^\]]+)\]\s*)?(\d+)x\s+(.+?)\s+[—–-]\s+R\$/);
+    if(!m) return;
+    const candidatos = produtosCache.filter(p => m[1] ? p.cod === m[1] : m[3].startsWith(p.nome));
+    let ok = false;
+    for(const p of candidatos){
+      const v = variacoes(p).find(x => p.nome + x.sufixo === m[3]);
+      if(v){ adicionarAoPedido(p, v, Number(m[2])); ok = true; achei++; break; }
+    }
+    if(!ok) naoAchei.push(l);
+  });
+  return { achei, naoAchei };
+}
+
+/* ---- Baixa no estoque ----
+   Lê o produto na hora, confere e grava só se ninguém mexeu nele nesse meio tempo (updated_at).
+   Se algo der errado no meio, devolve o que já tinha baixado. */
+async function lerProduto(id){
+  const { data, error } = await sb.from('produtos').select('*').eq('id', id);
+  if(error) throw new Error(error.message);
+  return data[0] || null;
+}
+// sinal -1 = baixa, +1 = devolução. Retorna os itens que realmente mexeram no estoque.
+async function mexerEstoque(id, itens, sinal){
+  for(let tentativa = 0; tentativa < 4; tentativa++){
+    const p = await lerProduto(id);
+    if(!p){ if(sinal > 0) return []; throw new Error(`"${itens[0].nome}" não existe mais no painel.`); }
+    let novo = p; const campos = {}, mexidos = [];
+    for(const i of itens){
+      const v = acharVariacao(novo, i.v);
+      if(!v){ if(sinal > 0) continue; throw new Error(`"${i.nome}" mudou no painel. Tire do pedido e adicione de novo.`); }
+      if(v.estoque == null) continue;   // sem controle de estoque
+      if(sinal < 0 && v.estoque < i.qtd) throw new Error(`"${i.nome}": o pedido tem ${i.qtd}, mas só há ${v.estoque} em estoque.`);
+      const mudou = comEstoque(novo, i.v, sinal * i.qtd);
+      Object.assign(campos, mudou); novo = { ...novo, ...mudou };
+      mexidos.push({ v: i.v, qtd: i.qtd, nome: i.nome });
+    }
+    if(!mexidos.length) return [];
+    const { data, error } = await sb.from('produtos').update(campos).eq('id', id).eq('updated_at', p.updated_at).select('id');
+    if(!error && data.length) return mexidos;
+    const agora = await lerProduto(id).catch(() => null);
+    if(error){
+      if(!agora){ const e = new Error('A conexão caiu durante a baixa.'); e.incerto = itens[0].nome; throw e; }
+      const aplicou = agora.updated_at !== p.updated_at && mexidos.every(x => acharVariacao(agora, x.v)?.estoque === acharVariacao(novo, x.v).estoque);
+      if(aplicou) return mexidos;       // gravou, só a resposta se perdeu
+      throw new Error(error.message);
+    }
+    if(agora && agora.updated_at === p.updated_at) throw new Error('O painel não deixou gravar. Saia, entre de novo e tente outra vez.');
+    // outra pessoa mexeu nessa peça agora: lê de novo e tenta outra vez
+  }
+  throw new Error('Essa peça está sendo alterada em outro lugar. Tente de novo.');
+}
+
+async function darBaixa(){
+  const porProduto = new Map();
+  pedido.itens.filter(i => !i.extra).forEach(i => porProduto.set(i.id, [...(porProduto.get(i.id) || []), i]));
+  pedido.baixas = []; pedido.estado = 'fechando'; salvarPedido();
+  try{
+    for(const [id, itens] of porProduto){
+      const mexidos = await mexerEstoque(id, itens, -1);
+      if(mexidos.length){ pedido.baixas.push({ id, itens: mexidos }); salvarPedido(); }
+    }
+    pedido.estado = 'fechado';
+  }catch(e){
+    const falhas = await devolverBaixas();
+    pedido.estado = 'aberto';
+    if(e.incerto) falhas.push(e.incerto);
+    e.message += falhas.length ? `\n\nATENÇÃO: confira à mão o estoque de: ${falhas.join(', ')}.` : '\n\nNada foi baixado do estoque.';
+    throw e;
+  }finally{ salvarPedido(); }
+}
+// Devolve ao estoque; retorna o nome das peças que não deu pra devolver
+async function devolverBaixas(){
+  const falhas = [];
+  for(const b of [...pedido.baixas]){
+    try{
+      const ok = await mexerEstoque(b.id, b.itens, +1);
+      b.itens.filter(i => !ok.some(x => chaveV(x.v) === chaveV(i.v))).forEach(i => falhas.push(i.nome));
+    }catch(e){ b.itens.forEach(i => falhas.push(i.nome)); }
+    pedido.baixas = pedido.baixas.filter(x => x !== b); salvarPedido();
+  }
+  return falhas;
+}
+
+/* ---- Tela ---- */
+function renderPedido(){
+  const fechado = pedido.estado === 'fechado' || pedido.estado === 'desfeito';
+  $('pedidoMontar').style.display = fechado || pedido.estado === 'fechando' ? 'none' : '';
+  $('pedidoPronto').style.display = fechado || pedido.estado === 'fechando' ? '' : 'none';
+  if(document.activeElement !== $('pCliente')) $('pCliente').value = pedido.cliente;
+  $('pPagamento').value = String(pedido.pag);
+  renderItensPedido(); renderResultadosPedido(); renderResumoPedido();
+  const avisos = {
+    fechado:  ['Pedido fechado', pedido.baixas.length ? 'A baixa no estoque foi feita. Agora é só mandar a mensagem para a cliente.' : 'Nenhuma peça desse pedido controla estoque, então não houve baixa.'],
+    desfeito: ['Baixa desfeita', 'As peças voltaram para o estoque.'],
+    fechando: pedidoOcupado ? ['Dando baixa no estoque...', 'Não feche esta página.']
+      : ['Pedido interrompido', 'A página fechou no meio da baixa. Já baixado: ' + (pedido.baixas.flatMap(b => b.itens.map(i => `${i.qtd}x ${i.nome}`)).join(', ') || 'nada registrado') + '. Uma peça a mais pode ter sido baixada: confira o estoque.'],
+  }[pedido.estado];
+  if(avisos){ $('pProntoTitulo').textContent = avisos[0]; $('pProntoTexto').textContent = avisos[1]; }
+  $('btnDesfazerPedido').style.display = (pedido.estado === 'fechado' || pedido.estado === 'fechando') && pedido.baixas.length ? '' : 'none';
+  $('btnDesfazerPedido').disabled = $('btnNovoPedido').disabled = $('btnFecharDlg').disabled = pedidoOcupado;
+}
+function renderResumoPedido(){
+  $('pTotais').innerHTML = `<span>${totalPecas()} ${totalPecas() === 1 ? 'peça' : 'peças'}</span><b>${reais(totalPedido())}</b>`;
+  $('pMensagem').value = $('pMensagemPronta').value = mensagemDoPedido();
+  $('btnConfirmarPedido').disabled = pedidoOcupado || !totalPecas();
+}
+function renderItensPedido(){
+  $('pItens').innerHTML = pedido.itens.map((i, n) => {
+    const est = estoqueDoItem(i), falta = est != null && i.qtd > est;
+    return `<div class="p-item${falta ? ' falta' : ''}">
+      <div class="p-item-nome">${escapeHtml(i.nome)}<small>${i.extra ? 'Extra' : escapeHtml(i.cod || '') + (est != null ? ` · ${est} em estoque` : ' · sem controle de estoque')}</small></div>
+      <div class="p-qtd"><button type="button" data-p="menos" data-n="${n}" aria-label="Diminuir">−</button><span>${i.qtd}</span><button type="button" data-p="mais" data-n="${n}" aria-label="Aumentar" ${est != null && i.qtd >= est ? 'disabled' : ''}>+</button></div>
+      <label class="p-preco">R$ <input type="number" min="0" step="0.01" value="${i.preco}" data-preco="${n}" aria-label="Preço de ${escapeHtml(i.nome)}"></label>
+      <button type="button" class="p-tirar" data-p="tirar" data-n="${n}" aria-label="Tirar ${escapeHtml(i.nome)}">&times;</button>
+      ${falta ? `<div class="p-aviso">Só há ${est} em estoque.</div>` : ''}
+    </div>`;
+  }).join('') || '<p class="p-vazio">Nenhuma peça ainda. Busque acima ou cole o pedido da cliente.</p>';
+}
+function renderResultadosPedido(){
+  const limpo = normalizarTexto($('pBusca').value).trim();
+  if(!limpo){ $('pResultados').innerHTML = ''; return; }
+  const palavras = limpo.split(/\s+/);
+  const lista = produtosCache.filter(p => { const alvo = normalizarTexto(p.nome + ' ' + (p.cod || '')); return palavras.every(w => alvo.includes(w)); });
+  $('pResultados').innerHTML = lista.slice(0, 20).map(p => `<div class="p-res">
+    ${p.img ? `<img src="${escapeHtml(p.img)}" alt="" loading="lazy">` : '<span class="p-semfoto"></span>'}
+    <div><div class="p-res-nome">${escapeHtml(p.nome)} <small>${escapeHtml(p.cod || '')}${p.ativo === false ? ' · inativo' : ''}</small></div>
+      <div class="p-vars">${variacoes(p).map((v, n) => {
+        const noPedido = (pedido.itens.find(i => i.chave === p.id + ':' + chaveV(v.v)) || {}).qtd || 0;
+        const resta = v.estoque == null ? null : v.estoque - noPedido;
+        return `<button type="button" data-add="${p.id}" data-n="${n}" ${resta != null && resta <= 0 ? 'disabled' : ''}>+ ${escapeHtml(v.rotulo || 'Adicionar')} · ${v.preco ? reais(v.preco) : 'sem preço'}${resta != null ? ` · ${resta > 0 ? resta + ' un' : 'esgotado'}` : ''}</button>`;
+      }).join('')}</div></div></div>`).join('')
+    + (lista.length > 20 ? `<p class="p-vazio">Mostrando 20 de ${lista.length}. Digite mais para achar.</p>` : '')
+    || '<p class="p-vazio">Nenhuma peça encontrada.</p>';
+}
+function mudouPedido(){ salvarPedido(); renderPedido(); }
+
+$('pPagamento').innerHTML = '<option value="-1">Deixar em branco</option>' + PEDIDO_PAGAMENTOS.map((t, i) => `<option value="${i}">${escapeHtml(t)}</option>`).join('');
+$('pExtras').innerHTML = PEDIDO_EXTRAS.map((x, n) => `<button type="button" class="btn btn-ghost btn-sm" data-extra="${n}">+ ${x.nome} (${reais(x.preco)})</button>`).join('');
+
+$('btnAbrirPedido').addEventListener('click', () => { renderPedido(); $('dlgPedido').showModal(); });
+$('btnFecharDlg').addEventListener('click', () => $('dlgPedido').close());
+$('dlgPedido').addEventListener('cancel', e => { if(pedidoOcupado) e.preventDefault(); });
+$('pCliente').addEventListener('input', e => { pedido.cliente = e.target.value; salvarPedido(); renderResumoPedido(); });
+$('pPagamento').addEventListener('change', e => { pedido.pag = Number(e.target.value); salvarPedido(); renderResumoPedido(); });
+$('pBusca').addEventListener('input', renderResultadosPedido);
+$('pExtras').addEventListener('click', e => {
+  const b = e.target.closest('[data-extra]');
+  if(b){ const x = PEDIDO_EXTRAS[b.dataset.extra]; adicionarExtra(x.nome, x.preco, 1); mudouPedido(); }
+});
+$('pResultados').addEventListener('click', e => {
+  const b = e.target.closest('[data-add]');
+  if(!b || b.disabled) return;
+  const p = produtosCache.find(x => x.id === Number(b.dataset.add));
+  adicionarAoPedido(p, variacoes(p)[b.dataset.n], 1); mudouPedido();
+});
+$('pItens').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]');
+  if(!b || b.disabled) return;
+  const i = pedido.itens[b.dataset.n];
+  if(b.dataset.p === 'mais') i.qtd++;
+  if(b.dataset.p === 'menos') i.qtd--;
+  if(b.dataset.p === 'tirar' || i.qtd <= 0) pedido.itens.splice(b.dataset.n, 1);
+  mudouPedido();
+});
+$('pItens').addEventListener('input', e => {
+  if(e.target.dataset.preco == null) return;
+  pedido.itens[e.target.dataset.preco].preco = Math.max(0, parseFloat(e.target.value) || 0);
+  salvarPedido(); renderResumoPedido();
+});
+$('btnLerColado').addEventListener('click', () => {
+  const r = lerPedidoColado($('pColado').value);
+  $('pColadoStatus').textContent = (r.achei ? `${r.achei} ${r.achei === 1 ? 'item adicionado' : 'itens adicionados'}.` : 'Não achei peças nessa mensagem.')
+    + (r.naoAchei.length ? ` Adicione à mão: ${r.naoAchei.join(' | ')}` : '');
+  if(r.achei) $('pColado').value = '';
+  mudouPedido();
+});
+$('btnLimparPedido').addEventListener('click', () => {
+  if(pedido.itens.length && !confirm('Limpar este pedido?')) return;
+  pedido = pedidoVazio(); $('pBusca').value = ''; $('pColadoStatus').textContent = ''; mudouPedido();
+});
+$('btnConfirmarPedido').addEventListener('click', async () => {
+  if(pedidoOcupado || pedido.estado !== 'aberto') return;
+  $('erroPedido').textContent = '';
+  if(!pedido.cliente.trim()){ $('erroPedido').textContent = 'Escreva o nome da cliente.'; $('pCliente').focus(); return; }
+  const semPreco = pedido.itens.filter(i => !i.preco).map(i => i.nome);
+  if(semPreco.length){ $('erroPedido').textContent = 'Coloque o preço de: ' + semPreco.join(', '); return; }
+  if(!confirm(`Fechar o pedido de ${pedido.cliente.trim()}?\n\n${totalPecas()} peça(s) · ${reais(totalPedido())}\n\nAs peças vão sair do estoque.`)) return;
+  pedidoOcupado = true;
+  try{ const p = darBaixa(); renderPedido(); await p; }
+  catch(e){ $('erroPedido').textContent = e.message; }
+  pedidoOcupado = false;
+  await carregarProdutosAdmin().catch(() => {});
+  renderPedido();
+});
+$('btnDesfazerPedido').addEventListener('click', async () => {
+  if(pedidoOcupado || !confirm('Devolver as peças deste pedido para o estoque?')) return;
+  pedidoOcupado = true; renderPedido();
+  const falhas = await devolverBaixas();
+  pedido.estado = 'desfeito'; pedidoOcupado = false; salvarPedido();
+  await carregarProdutosAdmin().catch(() => {});
+  renderPedido();
+  if(falhas.length) $('pProntoTexto').textContent = 'Confira à mão o estoque de: ' + falhas.join(', ');
+});
+$('btnNovoPedido').addEventListener('click', () => {
+  pedido = pedidoVazio(); $('pBusca').value = ''; $('pColadoStatus').textContent = ''; $('erroPedido').textContent = ''; mudouPedido(); $('pCliente').focus();
+});
+$('btnCopiarPedido').addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText(mensagemDoPedido()); }
+  catch(e){ $('pMensagemPronta').select(); document.execCommand('copy'); }
+  $('btnCopiarPedido').textContent = 'Copiado!';
+  setTimeout(() => { $('btnCopiarPedido').textContent = 'Copiar mensagem'; }, 2000);
+});
+$('btnWhatsPedido').addEventListener('click', () => window.open('https://wa.me/?text=' + encodeURIComponent(mensagemDoPedido()), '_blank', 'noopener'));
+window.addEventListener('beforeunload', e => { if(pedidoOcupado) e.preventDefault(); });
 
 checarSessao();
 </script>
