@@ -219,9 +219,9 @@
 
   /* ---- Fechar pedido ---- */
   header.topo, header.topo > div{ flex-wrap:wrap; row-gap:10px; }
-  #dlgPedido{ border:none; border-radius:18px; padding:26px 28px; width:min(980px, 95vw); max-width:none; max-height:92vh; max-height:92dvh; overflow-y:auto; color:var(--texto); box-shadow:var(--sombra); }
-  #dlgPedido::backdrop{ background:rgba(74,47,61,.4); }
-  #dlgPedido textarea{ padding:10px 12px; border:1px solid var(--rosa-medio); border-radius:10px; background:var(--rosa-bg); color:var(--texto); font-size:14px; line-height:1.5; }
+  :is(#dlgPedido, #dlgHistorico){ border:none; border-radius:18px; padding:26px 28px; width:min(980px, 95vw); max-width:none; max-height:92vh; max-height:92dvh; overflow-y:auto; color:var(--texto); box-shadow:var(--sombra); }
+  :is(#dlgPedido, #dlgHistorico)::backdrop{ background:rgba(74,47,61,.4); }
+  :is(#dlgPedido, #dlgHistorico) textarea{ padding:10px 12px; border:1px solid var(--rosa-medio); border-radius:10px; background:var(--rosa-bg); color:var(--texto); font-size:14px; line-height:1.5; }
   .p-topo{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
   .p-x, .p-tirar{ border:none; background:none; color:var(--texto-claro); font-size:24px; line-height:1; cursor:pointer; min-width:36px; min-height:36px; }
   .p-grade{ display:grid; grid-template-columns:1fr 1fr; gap:28px; }
@@ -247,16 +247,29 @@
   .p-vazio{ color:var(--texto-claro); font-size:14px; margin:12px 0; }
   .p-totais{ display:flex; justify-content:space-between; align-items:baseline; padding:14px 0; }
   .p-totais b{ font-size:22px; font-weight:600; }
+  .h-filtros{ display:flex; flex-wrap:wrap; gap:10px; }
+  .h-filtros input{ flex:1 1 220px; }
+  .h-filtros :is(input, select){ padding:10px 12px; border:1px solid var(--rosa-medio); border-radius:10px; background:var(--rosa-bg); color:var(--texto); min-width:0; }
+  #dlgHistorico details{ border-bottom:1px solid var(--rosa-suave); }
+  .h-linha{ display:grid; grid-template-columns:1fr auto; gap:2px 14px; padding:12px 4px; cursor:pointer; font-size:15px; list-style:none; }
+  .h-linha::-webkit-details-marker{ display:none; }
+  .h-linha:hover{ background:var(--rosa-bg); }
+  .h-linha small{ color:var(--texto-claro); font-size:13px; }
+  .h-linha > :nth-child(even){ text-align:right; white-space:nowrap; }
+  .h-nome{ overflow-wrap:anywhere; font-weight:500; }
+  .h-desfeito b{ text-decoration:line-through; color:var(--texto-claro); }
+  #dlgHistorico details .p-botoes{ margin:10px 0 16px; }
   .p-botoes{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:14px; }
   @media (max-width:760px){
     #telaPainel table{ display:block; overflow-x:auto; }   /* a tabela desliza sem alargar a página */
-    #dlgPedido{ width:100vw; height:100vh; height:100dvh; max-height:none; border-radius:0; padding:18px 16px 28px; }
+    :is(#dlgPedido, #dlgHistorico){ width:100vw; height:100vh; height:100dvh; max-height:none; border-radius:0; padding:18px 16px 28px; }
     .p-grade{ grid-template-columns:1fr; gap:14px; }
     .p-item{ grid-template-columns:1fr auto auto; }
     .p-item-nome{ grid-column:1 / -1; }
     .p-qtd{ justify-self:start; }
     .p-botoes .btn{ flex:1 1 auto; }
-    #dlgPedido input, #dlgPedido select, #dlgPedido textarea{ font-size:16px; }
+    :is(#dlgPedido, #dlgHistorico) :is(input, select, textarea){ font-size:16px; }
+    .h-filtros > *{ flex:1 1 100%; }
   }
 </style>
 </head>
@@ -291,6 +304,7 @@
         <button type="button" class="olho-btn" id="olhoEstoque" onclick="alternarValorEstoque()" aria-label="Esconder valor"></button>
       </span>
       <button type="button" class="btn btn-primary btn-sm" id="btnAbrirPedido">Fechar pedido</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="btnAbrirHistorico">Histórico de pedidos</button>
       <span id="emailLogado" style="font-size:13px; color:var(--texto-claro);"></span>
       <button class="btn btn-ghost btn-sm" id="btnSair">Sair</button>
     </div>
@@ -354,6 +368,18 @@
       <button type="button" class="btn btn-primary" id="btnCopiarPedido">Copiar mensagem</button>
     </div>
   </div>
+</dialog>
+
+<!-- ===== Histórico de pedidos ===== -->
+<dialog id="dlgHistorico" aria-labelledby="hTitulo">
+  <div class="p-topo"><h2 id="hTitulo">Histórico de pedidos</h2><button type="button" class="p-x" id="btnFecharHistorico" aria-label="Fechar janela">&times;</button></div>
+  <div class="h-filtros">
+    <input type="search" id="hBusca" placeholder="Buscar por cliente ou peça..." aria-label="Buscar no histórico">
+    <select id="hMes" aria-label="Mês"></select>
+  </div>
+  <div class="p-totais"><span id="hQtd"></span><b id="hTotal"></b></div>
+  <div class="status" id="hStatus" role="status"></div>
+  <div id="hLista"></div>
 </dialog>
 
 <!-- ===== Modal: novo/editar produto ===== -->
@@ -480,6 +506,7 @@ function mostrarPainel(email){
   $('telaLogin').style.display='none'; $('telaPainel').style.display='block';
   $('emailLogado').textContent = email || '';
   carregarProdutosAdmin();
+  registrarNoHistorico(); sincronizarHistorico();
 }
 
 $('formLogin').addEventListener('submit', async (e) => {
@@ -1192,7 +1219,8 @@ async function darBaixa(){
       const mexidos = await mexerEstoque(id, itens, -1);
       if(mexidos.length){ pedido.baixas.push({ id, itens: mexidos }); salvarPedido(); }
     }
-    pedido.estado = 'fechado';
+    pedido.id = crypto.randomUUID(); pedido.criado = new Date().toISOString();
+    pedido.estado = 'fechado'; salvarPedido();
   }catch(e){
     const falhas = await devolverBaixas();
     pedido.estado = 'aberto';
@@ -1202,14 +1230,14 @@ async function darBaixa(){
   }finally{ salvarPedido(); }
 }
 // Devolve ao estoque; retorna o nome das peças que não deu pra devolver
-async function devolverBaixas(){
+async function devolverBaixas(alvo = pedido, salvar = salvarPedido){
   const falhas = [];
-  for(const b of [...pedido.baixas]){
+  for(const b of [...alvo.baixas]){
     try{
       const ok = await mexerEstoque(b.id, b.itens, +1);
       b.itens.filter(i => !ok.some(x => chaveV(x.v) === chaveV(i.v))).forEach(i => falhas.push(i.nome));
     }catch(e){ b.itens.forEach(i => falhas.push(i.nome)); }
-    pedido.baixas = pedido.baixas.filter(x => x !== b); salvarPedido();
+    alvo.baixas = alvo.baixas.filter(x => x !== b); salvar();
   }
   return falhas;
 }
@@ -1324,14 +1352,24 @@ $('btnConfirmarPedido').addEventListener('click', async () => {
   pedidoOcupado = false;
   await carregarProdutosAdmin().catch(() => {});
   renderPedido();
+  registrarNoHistorico();
+  Promise.resolve(sincronizando).then(sincronizarHistorico);
 });
 $('btnDesfazerPedido').addEventListener('click', async () => {
   if(pedidoOcupado || !confirm('Devolver as peças deste pedido para o estoque?')) return;
   pedidoOcupado = true; renderPedido();
-  const falhas = await devolverBaixas();
-  pedido.estado = 'desfeito'; pedidoOcupado = false; salvarPedido();
+  const falhas = [];
+  let erro = '';
+  try{
+    if(await reservarDesfazer(pedido, salvarPedido)) falhas.push(...await devolverBaixas());
+    else erro = 'A baixa deste pedido já tinha sido desfeita em outro aparelho. O estoque não mudou agora.';
+    pedido.estado = 'desfeito';
+  }catch(e){ erro = e.message; }
+  pedidoOcupado = false; salvarPedido();
+  registrarNoHistorico();
   await carregarProdutosAdmin().catch(() => {});
   renderPedido();
+  if(erro) $('pProntoTexto').textContent = erro;
   if(falhas.length) $('pProntoTexto').textContent = 'Confira à mão o estoque de: ' + falhas.join(', ');
 });
 $('btnNovoPedido').addEventListener('click', () => {
@@ -1344,6 +1382,158 @@ $('btnCopiarPedido').addEventListener('click', async () => {
   setTimeout(() => { $('btnCopiarPedido').textContent = 'Copiar mensagem'; }, 2000);
 });
 $('btnWhatsPedido').addEventListener('click', () => window.open('https://wa.me/?text=' + encodeURIComponent(mensagemDoPedido()), '_blank', 'noopener'));
+
+/* ═══════════════ HISTÓRICO DE PEDIDOS ═══════════════
+   Todo pedido fechado entra aqui. Fica guardado neste aparelho e, se a tabela "pedidos" existir
+   no Supabase (supabase/pedidos.sql), também no banco, aparecendo em todos os aparelhos. */
+const CHAVE_HIST = 'pinkHistoricoPedidos';
+let historico = [];        // { id, criado, estado, cliente, pag, itens, baixas, pecas, total, mensagem, pend } — pend = ainda não está no banco
+let nuvem = '';            // '' ainda não sei | 'ok' | 'sem-tabela' | 'erro'
+let sincronizando = null;
+try{ historico = JSON.parse(localStorage.getItem(CHAVE_HIST) || '[]'); }catch(e){}
+if(!Array.isArray(historico)) historico = [];
+let histSalvou = true;
+function salvarHistorico(){
+  let n = 0;   // o que já está no banco só precisa de uma cópia curta aqui
+  try{ localStorage.setItem(CHAVE_HIST, JSON.stringify(historico.filter(h => h.pend || h.token || n++ < 200))); histSalvou = true; }
+  catch(e){ histSalvou = false; }
+}
+const tabelaNaoExiste = e => ['PGRST205', '42P01'].includes(e.code);
+
+// Põe (ou atualiza) o pedido da tela no histórico
+function registrarNoHistorico(){
+  if(!pedido.id || (pedido.estado !== 'fechado' && pedido.estado !== 'desfeito')) return;
+  const h = historico.find(x => x.id === pedido.id);
+  if(h){ h.estado = pedido.estado; h.baixas = pedido.baixas; if(pedido.token) h.token = pedido.token; }
+  else historico.unshift(JSON.parse(JSON.stringify({ ...pedido, cliente: pedido.cliente.trim(),
+    pecas: totalPecas(), total: totalPedido(), mensagem: mensagemDoPedido(), pend: true })));
+  salvarHistorico(); renderHistorico();
+}
+
+async function enviarPendentes(){
+  const lista = historico.filter(h => h.pend);
+  if(!lista.length) return null;
+  const { error } = await sb.from('pedidos').upsert(lista.map(({ id, criado, estado, pend, token, ...dados }) =>
+    ({ id, criado_em: criado, estado, dados })), { onConflict: 'id', ignoreDuplicates: true });
+  if(error) return error;
+  lista.forEach(h => { h.pend = false; }); salvarHistorico();
+  return null;
+}
+function sincronizarHistorico(){
+  return sincronizando ||= (async () => {
+    try{
+      let error = await enviarPendentes(), linhas = [];
+      for(let de = 0; !error; de += 1000){
+        const r = await sb.from('pedidos').select('*').order('criado_em', { ascending: false }).range(de, de + 999);
+        error = r.error; if(error) break;
+        linhas.push(...r.data);
+        if(r.data.length < 1000) break;
+      }
+      if(error){ nuvem = tabelaNaoExiste(error) ? 'sem-tabela' : 'erro'; }
+      else{
+        nuvem = 'ok';
+        const aqui = new Map(historico.map(h => [h.id, h])), vistos = new Set(linhas.map(l => l.id));
+        historico = linhas.map(l => {
+          const h = aqui.get(l.id);
+          if(h && h.token && h.estado === 'fechado') return h;   // desfazer interrompido aqui: dá para continuar
+          return { ...l.dados, id: l.id, criado: l.criado_em, estado: l.estado, pend: false };
+        }).concat(historico.filter(h => h.pend && !vistos.has(h.id)))
+          .sort((a, b) => Date.parse(b.criado) - Date.parse(a.criado));
+        salvarHistorico();
+        const meu = historico.find(h => h.id === pedido.id);
+        if(meu && meu.estado === 'desfeito' && pedido.estado === 'fechado' && !pedido.token && !pedidoOcupado){ pedido.estado = 'desfeito'; pedido.baixas = []; salvarPedido(); renderPedido(); }
+      }
+    }catch(e){ nuvem = 'erro'; }
+    sincronizando = null;
+    renderHistorico();
+  })();
+}
+
+// Antes de devolver ao estoque, marca no banco que é este aparelho que está desfazendo.
+// true = pode devolver | false = outro aparelho já desfez | erro = sem conexão, não mexe em nada
+async function reservarDesfazer(alvo, salvar){
+  if(!alvo.id) return true;
+  if(sincronizando) await sincronizando;
+  const semRede = () => new Error('Não consegui falar com o banco agora. Nada foi devolvido ao estoque; tente de novo.');
+  let error = await enviarPendentes();
+  if(error){ if(tabelaNaoExiste(error)) return true; throw semRede(); }
+  if(!alvo.token){ alvo.token = crypto.randomUUID(); salvar(); }
+  let r = await sb.from('pedidos').update({ estado: 'desfeito', desfazer: alvo.token }).eq('id', alvo.id).eq('estado', 'fechado').select('id');
+  if(r.error){ if(tabelaNaoExiste(r.error)) return true; throw semRede(); }
+  if(r.data.length) return true;
+  r = await sb.from('pedidos').select('*').eq('id', alvo.id);
+  if(r.error || !r.data.length) throw semRede();
+  return r.data[0].desfazer === alvo.token;
+}
+
+const mesDe = h => { const d = new Date(h.criado); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+function renderHistorico(){
+  const meses = [...new Set(historico.map(mesDe))].sort().reverse(), mesAtual = $('hMes').value;
+  $('hMes').innerHTML = '<option value="">Todos os meses</option>' + meses.map(m =>
+    `<option value="${m}">${escapeHtml(new Date(m + '-15T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }))}</option>`).join('');
+  $('hMes').value = meses.includes(mesAtual) ? mesAtual : '';
+  const q = normalizarTexto($('hBusca').value.trim()), mes = $('hMes').value;
+  const lista = historico.filter(h => (!mes || mesDe(h) === mes) && (!q || normalizarTexto(h.cliente + ' ' + h.itens.map(i => `${i.nome} ${i.cod || ''}`).join(' ')).includes(q)));
+  const validos = lista.filter(h => h.estado !== 'desfeito');
+  $('hQtd').textContent = `${validos.length} ${validos.length === 1 ? 'pedido' : 'pedidos'}`;
+  $('hTotal').textContent = reais(validos.reduce((s, h) => s + centavos(h.total), 0) / 100);
+  $('hStatus').textContent = !histSalvou ? 'A memória deste navegador está cheia ou bloqueada. Copie as mensagens antes de sair.'
+    : nuvem === 'sem-tabela' ? 'Por enquanto o histórico fica guardado só neste aparelho.'
+    : nuvem === 'erro' ? 'Não consegui atualizar agora. Mostrando o que está guardado neste aparelho.' : '';
+  const abertos = new Set([...$('hLista').querySelectorAll('details[open]')].map(d => d.dataset.id));
+  $('hLista').innerHTML = lista.map(h => {
+    const d = new Date(h.criado), desfeito = h.estado === 'desfeito';
+    return `<details data-id="${escapeHtml(h.id)}" ${abertos.has(h.id) ? 'open' : ''} class="${desfeito ? 'h-desfeito' : ''}">
+      <summary class="h-linha"><span class="h-nome">${escapeHtml(h.cliente)}</span><b>${reais(h.total)}</b>
+        <small>${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${desfeito ? ' · Baixa desfeita' : ''}</small>
+        <small>${Number(h.pecas)} ${h.pecas === 1 ? 'peça' : 'peças'}</small></summary>
+      <textarea readonly rows="${Math.min(18, String(h.mensagem).split('\n').length + 1)}" style="width:100%;" aria-label="Mensagem do pedido">${escapeHtml(h.mensagem)}</textarea>
+      <div class="p-botoes">
+        ${!desfeito && h.baixas.length ? '<button type="button" class="btn btn-excluir btn-sm" data-h="desfazer">Desfazer baixa</button>' : ''}
+        <button type="button" class="btn btn-ghost btn-sm" data-h="whats">Abrir no WhatsApp</button>
+        <button type="button" class="btn btn-primary btn-sm" data-h="copiar">Copiar mensagem</button>
+      </div>
+    </details>`;
+  }).join('') || `<p class="p-vazio">${historico.length ? 'Nenhum pedido encontrado.' : 'Os pedidos que você fechar vão aparecer aqui.'}</p>`;
+}
+async function desfazerDoHistorico(h){
+  if(pedidoOcupado || !confirm(`Devolver ao estoque as peças do pedido de ${h.cliente}?`)) return;
+  const id = h.id;
+  pedidoOcupado = true;
+  $('btnFecharHistorico').disabled = true;
+  let aviso = '';
+  try{
+    if(sincronizando) await sincronizando;
+    h = historico.find(x => x.id === id);
+    const daTela = pedido.id === id, alvo = daTela ? pedido : h;
+    const salvar = () => { if(daTela){ h.baixas = pedido.baixas; if(pedido.token) h.token = pedido.token; salvarPedido(); } salvarHistorico(); };
+    if(alvo.estado === 'desfeito' || !(await reservarDesfazer(alvo, salvar))) aviso = 'A baixa deste pedido já tinha sido desfeita em outro aparelho. O estoque não mudou agora.';
+    else{
+      const falhas = await devolverBaixas(alvo, salvar);
+      if(falhas.length) aviso = 'Confira à mão o estoque de: ' + falhas.join(', ');
+    }
+    alvo.estado = h.estado = 'desfeito'; salvar();
+  }catch(e){ aviso = e.message; }
+  pedidoOcupado = false;
+  $('btnFecharHistorico').disabled = false;
+  await carregarProdutosAdmin().catch(() => {});
+  renderPedido(); renderHistorico();
+  if(aviso) $('hStatus').textContent = aviso;
+}
+$('btnAbrirHistorico').addEventListener('click', () => { renderHistorico(); $('dlgHistorico').showModal(); sincronizarHistorico(); });
+$('btnFecharHistorico').addEventListener('click', () => $('dlgHistorico').close());
+$('dlgHistorico').addEventListener('cancel', e => { if(pedidoOcupado) e.preventDefault(); });
+$('hBusca').addEventListener('input', renderHistorico);
+$('hMes').addEventListener('change', renderHistorico);
+$('hLista').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-h]'); if(!b) return;
+  const caixa = b.closest('details'), h = historico.find(x => x.id === caixa.dataset.id); if(!h) return;
+  if(b.dataset.h === 'desfazer') return desfazerDoHistorico(h);
+  if(b.dataset.h === 'whats') return void window.open('https://wa.me/?text=' + encodeURIComponent(h.mensagem), '_blank', 'noopener');
+  try{ await navigator.clipboard.writeText(h.mensagem); }
+  catch(err){ caixa.querySelector('textarea').select(); document.execCommand('copy'); }
+  b.textContent = 'Copiado!'; setTimeout(() => { b.textContent = 'Copiar mensagem'; }, 2000);
+});
 window.addEventListener('beforeunload', e => { if(pedidoOcupado) e.preventDefault(); });
 
 checarSessao();
