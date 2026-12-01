@@ -721,6 +721,20 @@ let PRODUTOS = [];
 let produtosCarregados = false;
 const sb = supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey);
 
+/* ---- Fotos leves ----
+   As fotos enviadas ao Supabase até esta data têm cópias leves no próprio site (fotos-leves/p = cards, g = janela da peça),
+   para não gastar o tráfego do Supabase. Fotos mais novas já sobem reduzidas pelo painel. Se a cópia faltar, usa a original. */
+const FOTOS_LEVES_ATE = 1796158521515;
+function srcFoto(url, tam){
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const m = String(url || '').match(/\/fotos-novas\/([^\/?#]+-(\d{13})-[a-z0-9]+)\.\w+$/);
+  return m && Number(m[2]) <= FOTOS_LEVES_ATE ? `src="fotos-leves/${tam}/${esc(m[1])}.webp" data-original="${esc(url)}"` : `src="${esc(url)}"`;
+}
+document.addEventListener('error', e => {
+  const o = e.target.dataset && e.target.dataset.original;
+  if(o){ delete e.target.dataset.original; e.target.src = o; }
+}, true);
+
 async function carregarProdutos(){
   const { data, error } = await sb.from('produtos').select('*');
   if(error){ console.error('Erro ao carregar produtos do Supabase:', error); produtosCarregados = true; return; }
@@ -930,13 +944,13 @@ function renderProdutos(){
                <div class="car-track">${fotos.map(im => {
                  const src = typeof im === 'string' ? im : im.src;
                  const pos = typeof im === 'string' ? '' : im.pos;
-                 return `<img src="${src}" alt="${p.nome}" loading="lazy"${pos ? ` style="object-position:${pos}"` : ''}>`;
+                 return `<img ${srcFoto(src, 'p')} alt="${p.nome}" loading="lazy"${pos ? ` style="object-position:${pos}"` : ''}>`;
                }).join('')}</div>
                <button class="car-nav car-prev" type="button" onclick="carMove(event,${p.id},-1)" aria-label="Foto anterior">‹</button>
                <button class="car-nav car-next" type="button" onclick="carMove(event,${p.id},1)" aria-label="Próxima foto">›</button>
                <div class="car-dots">${fotos.map((_, i) => `<span class="car-dot${i === 0 ? ' ativo' : ''}"></span>`).join('')}</div>
              </div>`
-          : (p.img ? `<img src="${p.img}" alt="${p.nome}" loading="lazy"${p.pos ? ` style="object-position:${p.pos}"` : ''}>` : GEM)}
+          : (p.img ? `<img ${srcFoto(p.img, 'p')} alt="${p.nome}" loading="lazy"${p.pos ? ` style="object-position:${p.pos}"` : ''}>` : GEM)}
       </div>
       <div class="info">
         <span class="cat-label">${p.cat}${p.cod ? ` · ${p.cod}` : ''}</span>
@@ -1139,11 +1153,11 @@ function renderDetFotos(){
   const n = fotos.length;
   $('detFotos').innerHTML = `
     <div class="det-palco">
-      ${n ? `<img src="${escDet(fotos[detFoto])}" alt="${escDet(p.nome)}">` : GEM}
+      ${n ? `<img ${srcFoto(fotos[detFoto], 'g')} alt="${escDet(p.nome)}">` : GEM}
       ${n > 1 ? `<button type="button" class="det-seta ant" data-acao="foto" data-i="${(detFoto-1+n)%n}" aria-label="Foto anterior">‹</button>
       <button type="button" class="det-seta prox" data-acao="foto" data-i="${(detFoto+1)%n}" aria-label="Próxima foto">›</button>` : ''}
     </div>
-    ${n > 1 ? `<div class="det-minis">${fotos.map((f,i) => `<button type="button" class="${i===detFoto?'ativo':''}" data-acao="foto" data-i="${i}" aria-label="Ver foto ${i+1}"><img src="${escDet(f)}" alt=""></button>`).join('')}</div>` : ''}`;
+    ${n > 1 ? `<div class="det-minis">${fotos.map((f,i) => `<button type="button" class="${i===detFoto?'ativo':''}" data-acao="foto" data-i="${i}" aria-label="Ver foto ${i+1}"><img ${srcFoto(f, 'p')} alt=""></button>`).join('')}</div>` : ''}`;
 }
 
 function renderDetInfo(){
@@ -1342,7 +1356,7 @@ function atualizarCarrinho(){
   }
   body.innerHTML = carrinho.map(i => `
     <div class="ci">
-      <div class="thumb">${i.img ? `<img src="${i.img}" alt="${i.nome}"${i.pos ? ` style="object-position:${i.pos}"` : ''}>` : GEM}</div>
+      <div class="thumb">${i.img ? `<img ${srcFoto(i.img, 'p')} alt="${i.nome}"${i.pos ? ` style="object-position:${i.pos}"` : ''}>` : GEM}</div>
       <div class="ci-info">
         <h4>${i.nome}</h4>
         ${i.cod ? `<div class="ci-tam">Cód. ${i.cod}</div>` : ''}

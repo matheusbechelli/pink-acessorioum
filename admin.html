@@ -492,6 +492,20 @@ const BUCKET = "fotos-novas";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 
+/* ---- Fotos leves ----
+   As fotos enviadas ao Supabase até esta data têm cópias leves no próprio site (fotos-leves/p = cards, g = janela da peça),
+   para não gastar o tráfego do Supabase. Fotos mais novas já sobem reduzidas pelo painel. Se a cópia faltar, usa a original. */
+const FOTOS_LEVES_ATE = 1796158521515;
+function srcFoto(url, tam){
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const m = String(url || '').match(/\/fotos-novas\/([^\/?#]+-(\d{13})-[a-z0-9]+)\.\w+$/);
+  return m && Number(m[2]) <= FOTOS_LEVES_ATE ? `src="fotos-leves/${tam}/${esc(m[1])}.webp" data-original="${esc(url)}"` : `src="${esc(url)}"`;
+}
+document.addEventListener('error', e => {
+  const o = e.target.dataset && e.target.dataset.original;
+  if(o){ delete e.target.dataset.original; e.target.src = o; }
+}, true);
+
 let produtosCache = [];
 let editandoId = null;
 
@@ -610,7 +624,7 @@ function renderTabela(){
           onchange="atualizarEstoque(${p.id}, this.value, this)">`;
     return `
     <tr>
-      <td class="col-foto">${p.img ? `<img src="${p.img}" alt="">` : ''}</td>
+      <td class="col-foto">${p.img ? `<img ${srcFoto(p.img, 'p')} alt="" loading="lazy">` : ''}</td>
       <td>${p.cod}</td>
       <td>${p.nome}</td>
       <td>${p.cat}</td>
@@ -940,7 +954,7 @@ function renderFotoPrincipal(){
   } else if(fotoPrincipalExistente){
     $('previewPrincipal').innerHTML = `
       <div class="foto-preview-item">
-        <img src="${fotoPrincipalExistente}">
+        <img ${srcFoto(fotoPrincipalExistente, 'p')}>
         <button type="button" onclick="removerFotoPrincipalExistente()" aria-label="Remover foto">&times;</button>
       </div>`;
   } else {
@@ -970,7 +984,7 @@ function renderFotosExtra(){
     const src = typeof item === 'string' ? item : item.src;
     return `
       <div class="foto-preview-item">
-        <img src="${src}">
+        <img ${srcFoto(src, 'p')}>
         <button type="button" onclick="removerFotoExtraExistente(${i})" aria-label="Remover foto">&times;</button>
       </div>`;
   }).join('');
@@ -1000,10 +1014,31 @@ $('fFotosExtra').addEventListener('change', () => {
 });
 
 /* ---- Upload de foto pro Storage ---- */
+// Reduz a foto antes de subir (foto grande demais gasta o limite do Supabase). Se não der, sobe a original.
+async function reduzirFoto(file){
+  if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)) return file;
+  const url = URL.createObjectURL(file);
+  try{
+    const im = new Image(); im.src = url; await im.decode();
+    const k = Math.min(1, 1200 / im.naturalWidth, 2400 / im.naturalHeight);
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+    const gerar = (tipo, q) => new Promise(r => c.toBlob(r, tipo, q));
+    let b = await gerar('image/webp', .82);
+    if(!b || b.type !== 'image/webp') b = await gerar('image/jpeg', .82);   // Safari não gera webp
+    if(!b || b.size >= file.size) return file;
+    return new File([b], 'foto.' + (b.type === 'image/webp' ? 'webp' : 'jpg'), { type: b.type });
+  }catch(e){ return file; }
+  finally{ URL.revokeObjectURL(url); }
+}
 async function subirFoto(file, codProduto){
+  file = await reduzirFoto(file);
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
   const nomeArquivo = `${codProduto.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
-  const { error } = await sb.storage.from(BUCKET).upload(nomeArquivo, file, { cacheControl:'3600', upsert:false });
+  const { error } = await sb.storage.from(BUCKET).upload(nomeArquivo, file, { cacheControl:'31536000', upsert:false });
   if(error) throw error;
   const { data } = sb.storage.from(BUCKET).getPublicUrl(nomeArquivo);
   return data.publicUrl;
@@ -1283,7 +1318,7 @@ function renderResultadosPedido(){
   const palavras = limpo.split(/\s+/);
   const lista = produtosCache.filter(p => { const alvo = normalizarTexto(p.nome + ' ' + (p.cod || '')); return palavras.every(w => alvo.includes(w)); });
   $('pResultados').innerHTML = lista.slice(0, 20).map(p => `<div class="p-res">
-    ${p.img ? `<img src="${escapeHtml(p.img)}" alt="" loading="lazy">` : '<span class="p-semfoto"></span>'}
+    ${p.img ? `<img ${srcFoto(p.img, 'p')} alt="" loading="lazy">` : '<span class="p-semfoto"></span>'}
     <div><div class="p-res-nome">${escapeHtml(p.nome)} <small>${escapeHtml(p.cod || '')}${p.ativo === false ? ' · inativo' : ''}</small></div>
       <div class="p-vars">${variacoes(p).map((v, n) => {
         const noPedido = (pedido.itens.find(i => i.chave === p.id + ':' + chaveV(v.v)) || {}).qtd || 0;
