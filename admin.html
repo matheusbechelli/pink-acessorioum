@@ -1111,7 +1111,8 @@ const totalPedido = () => pedido.itens.reduce((s, i) => s + centavos(i.preco) * 
 
 function mensagemDoPedido(){
   const linhas = pedido.itens.map(i => `${i.qtd}x ${i.nome} - ${reais(i.preco)}${i.qtd > 1 ? ' cada' : ''}`);
-  return `PEDIDO - ${pedido.cliente.trim().toUpperCase()}\n\n${linhas.join('\n')}\n\n---\nTOTAL DE PEÇAS: ${totalPecas()}\nTOTAL: ${reais(totalPedido())}\n\nFORMA DE PAGAMENTO:\n`
+  const cliente = pedido.cliente.replace(/\*/g, '').trim().toUpperCase();   // *texto* = negrito no WhatsApp
+  return `*PEDIDO${cliente ? ` - ${cliente}` : ''}*\n\n${linhas.join('\n')}\n\n---\nTOTAL DE PEÇAS: ${totalPecas()}\nTOTAL: ${reais(totalPedido())}\n\nFORMA DE PAGAMENTO:\n`
     + PEDIDO_PAGAMENTOS.map((t, i) => `[${i === pedido.pag ? 'x' : ' '}] ${t}`).join('\n');
 }
 
