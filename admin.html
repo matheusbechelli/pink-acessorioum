@@ -359,10 +359,11 @@
 
   <div id="pedidoPronto" style="display:none;">
     <h3 id="pProntoTitulo" aria-live="polite"></h3>
-    <p class="ajuda" id="pProntoTexto" style="font-size:14px;"></p>
+    <p class="ajuda" id="pProntoTexto" style="font-size:14px; white-space:pre-line;"></p>
     <textarea id="pMensagemPronta" readonly rows="18" style="width:100%;" aria-label="Mensagem do pedido"></textarea>
     <div class="p-botoes">
       <button type="button" class="btn btn-excluir" id="btnDesfazerPedido">Desfazer baixa</button>
+      <button type="button" class="btn btn-ghost" id="btnEditarPedido">Editar pedido</button>
       <button type="button" class="btn btn-ghost" id="btnNovoPedido">Novo pedido</button>
       <button type="button" class="btn btn-ghost" id="btnWhatsPedido">Abrir no WhatsApp</button>
       <button type="button" class="btn btn-primary" id="btnCopiarPedido">Copiar mensagem</button>
@@ -1163,10 +1164,16 @@ function adicionarExtra(nome, preco, qtd){
   if(!item){ item = { chave, extra: true, nome, preco, qtd: 0 }; pedido.itens.push(item); }
   item.qtd += qtd;
 }
+// Na edição, o que este pedido já tirou do estoque continua disponível para ele
+function jaBaixado(id, v){
+  if(!pedido.editando) return 0;
+  return pedido.editando.baixas.filter(b => b.id === id).flatMap(b => b.itens)
+    .filter(i => chaveV(i.v) === chaveV(v)).reduce((s, i) => s + i.qtd, 0);
+}
 function estoqueDoItem(i){
   if(i.extra) return null;
   const p = produtosCache.find(x => x.id === i.id), v = p && acharVariacao(p, i.v);
-  return v ? v.estoque : 0;
+  return v ? (v.estoque == null ? null : v.estoque + jaBaixado(i.id, i.v)) : 0;
 }
 const totalPecas  = () => pedido.itens.reduce((s, i) => s + (i.extra ? 0 : i.qtd), 0);
 const totalPedido = () => pedido.itens.reduce((s, i) => s + centavos(i.preco) * i.qtd, 0) / 100;
@@ -1280,20 +1287,24 @@ async function devolverBaixas(alvo = pedido, salvar = salvarPedido){
 /* ---- Tela ---- */
 function renderPedido(){
   const fechado = pedido.estado === 'fechado' || pedido.estado === 'desfeito';
+  $('pTituloDlg').textContent = pedido.editando ? 'Editar pedido' : 'Fechar pedido';
+  $('btnConfirmarPedido').textContent = pedido.editando ? 'Salvar alterações' : 'Fechar e dar baixa';
+  $('btnLimparPedido').textContent = pedido.editando ? 'Cancelar edição' : 'Limpar';
   $('pedidoMontar').style.display = fechado || pedido.estado === 'fechando' ? 'none' : '';
   $('pedidoPronto').style.display = fechado || pedido.estado === 'fechando' ? '' : 'none';
   if(document.activeElement !== $('pCliente')) $('pCliente').value = pedido.cliente;
   $('pPagamento').value = String(pedido.pag);
   renderItensPedido(); renderResultadosPedido(); renderResumoPedido();
   const avisos = {
-    fechado:  ['Pedido fechado', pedido.baixas.length ? 'A baixa no estoque foi feita. Agora é só mandar a mensagem para a cliente.' : 'Nenhuma peça desse pedido controla estoque, então não houve baixa.'],
+    fechado:  pedido.editado ? ['Pedido atualizado', pedido.aviso || 'As alterações foram salvas.'] : ['Pedido fechado', pedido.baixas.length ? 'A baixa no estoque foi feita. Agora é só mandar a mensagem para a cliente.' : 'Nenhuma peça desse pedido controla estoque, então não houve baixa.'],
     desfeito: ['Baixa desfeita', 'As peças voltaram para o estoque.'],
     fechando: pedidoOcupado ? ['Dando baixa no estoque...', 'Não feche esta página.']
       : ['Pedido interrompido', 'A página fechou no meio da baixa. Já baixado: ' + (pedido.baixas.flatMap(b => b.itens.map(i => `${i.qtd}x ${i.nome}`)).join(', ') || 'nada registrado') + '. Uma peça a mais pode ter sido baixada: confira o estoque.'],
   }[pedido.estado];
   if(avisos){ $('pProntoTitulo').textContent = avisos[0]; $('pProntoTexto').textContent = avisos[1]; }
   $('btnDesfazerPedido').style.display = (pedido.estado === 'fechado' || pedido.estado === 'fechando') && pedido.baixas.length ? '' : 'none';
-  $('btnDesfazerPedido').disabled = $('btnNovoPedido').disabled = $('btnFecharDlg').disabled = pedidoOcupado;
+  $('btnEditarPedido').style.display = pedido.estado === 'fechado' && pedido.id ? '' : 'none';
+  $('btnDesfazerPedido').disabled = $('btnEditarPedido').disabled = $('btnNovoPedido').disabled = $('btnFecharDlg').disabled = pedidoOcupado;
 }
 function renderResumoPedido(){
   $('pTotais').innerHTML = `<span>${totalPecas()} ${totalPecas() === 1 ? 'peça' : 'peças'}</span><b>${reais(totalPedido())}</b>`;
@@ -1304,7 +1315,7 @@ function renderItensPedido(){
   $('pItens').innerHTML = pedido.itens.map((i, n) => {
     const est = estoqueDoItem(i), falta = est != null && i.qtd > est;
     return `<div class="p-item${falta ? ' falta' : ''}">
-      <div class="p-item-nome">${escapeHtml(i.nome)}<small>${i.extra ? 'Extra' : escapeHtml(i.cod || '') + (est != null ? ` · ${est} em estoque` : ' · sem controle de estoque')}</small></div>
+      <div class="p-item-nome">${escapeHtml(i.nome)}<small>${i.extra ? 'Extra' : escapeHtml(i.cod || '') + (est != null ? ` · ${est} ${pedido.editando ? 'disponíveis para este pedido' : 'em estoque'}` : ' · sem controle de estoque')}</small></div>
       <div class="p-qtd"><button type="button" data-p="menos" data-n="${n}" aria-label="Diminuir">−</button><span>${i.qtd}</span><button type="button" data-p="mais" data-n="${n}" aria-label="Aumentar" ${est != null && i.qtd >= est ? 'disabled' : ''}>+</button></div>
       <label class="p-preco">R$ <input type="number" min="0" step="0.01" value="${i.preco}" data-preco="${n}" aria-label="Preço de ${escapeHtml(i.nome)}"></label>
       <button type="button" class="p-tirar" data-p="tirar" data-n="${n}" aria-label="Tirar ${escapeHtml(i.nome)}">&times;</button>
@@ -1322,7 +1333,7 @@ function renderResultadosPedido(){
     <div><div class="p-res-nome">${escapeHtml(p.nome)} <small>${escapeHtml(p.cod || '')}${p.ativo === false ? ' · inativo' : ''}</small></div>
       <div class="p-vars">${variacoes(p).map((v, n) => {
         const noPedido = (pedido.itens.find(i => i.chave === p.id + ':' + chaveV(v.v)) || {}).qtd || 0;
-        const resta = v.estoque == null ? null : v.estoque - noPedido;
+        const resta = v.estoque == null ? null : v.estoque + jaBaixado(p.id, v.v) - noPedido;
         return `<button type="button" data-add="${p.id}" data-n="${n}" ${resta != null && resta <= 0 ? 'disabled' : ''}>+ ${escapeHtml(v.rotulo || 'Adicionar')} · ${v.preco ? reais(v.preco) : 'sem preço'}${resta != null ? ` · ${resta > 0 ? resta + ' un' : 'esgotado'}` : ''}</button>`;
       }).join('')}</div></div></div>`).join('')
     + (lista.length > 20 ? `<p class="p-vazio">Mostrando 20 de ${lista.length}. Digite mais para achar.</p>` : '')
@@ -1371,12 +1382,14 @@ $('btnLerColado').addEventListener('click', () => {
   mudouPedido();
 });
 $('btnLimparPedido').addEventListener('click', () => {
+  if(pedido.editando){ if(confirm('Sair sem salvar as alterações deste pedido?')) voltarAoRascunho(); return; }
   if(pedido.itens.length && !confirm('Limpar este pedido?')) return;
   pedido = pedidoVazio(); $('pBusca').value = ''; $('pColadoStatus').textContent = ''; mudouPedido();
 });
 $('btnConfirmarPedido').addEventListener('click', async () => {
   if(pedidoOcupado || pedido.estado !== 'aberto') return;
   $('erroPedido').textContent = '';
+  if(pedido.editando) return confirmarEdicao();
   if(!pedido.cliente.trim()){ $('erroPedido').textContent = 'Escreva o nome da cliente.'; $('pCliente').focus(); return; }
   const semPreco = pedido.itens.filter(i => !i.preco).map(i => i.nome);
   if(semPreco.length){ $('erroPedido').textContent = 'Coloque o preço de: ' + semPreco.join(', '); return; }
@@ -1407,8 +1420,12 @@ $('btnDesfazerPedido').addEventListener('click', async () => {
   if(erro) $('pProntoTexto').textContent = erro;
   if(falhas.length) $('pProntoTexto').textContent = 'Confira à mão o estoque de: ' + falhas.join(', ');
 });
+$('btnEditarPedido').addEventListener('click', () => {
+  const h = historico.find(x => x.id === pedido.id);
+  if(h) editarPedido(h); else alert('Não achei este pedido no histórico.');
+});
 $('btnNovoPedido').addEventListener('click', () => {
-  pedido = pedidoVazio(); $('pBusca').value = ''; $('pColadoStatus').textContent = ''; $('erroPedido').textContent = ''; mudouPedido(); $('pCliente').focus();
+  pedido = pegarRascunho(); $('pBusca').value = ''; $('pColadoStatus').textContent = ''; $('erroPedido').textContent = ''; mudouPedido(); $('pCliente').focus();
 });
 $('btnCopiarPedido').addEventListener('click', async () => {
   try{ await navigator.clipboard.writeText(mensagemDoPedido()); }
@@ -1448,16 +1465,26 @@ function registrarNoHistorico(){
 async function enviarPendentes(){
   const lista = historico.filter(h => h.pend);
   if(!lista.length) return null;
-  const { error } = await sb.from('pedidos').upsert(lista.map(({ id, criado, estado, pend, token, ...dados }) =>
+  const { error } = await sb.from('pedidos').upsert(lista.map(({ id, criado, estado, pend, token, dadosPend, ...dados }) =>
     ({ id, criado_em: criado, estado, dados })), { onConflict: 'id', ignoreDuplicates: true });
   if(error) return error;
   lista.forEach(h => { h.pend = false; }); salvarHistorico();
   return null;
 }
+// Pedidos editados neste aparelho que ainda não foram gravados no banco
+async function enviarEdicoes(){
+  for(const h of historico.filter(x => x.dadosPend && !x.pend)){
+    const { id, criado, estado, pend, token, dadosPend, ...dados } = h;
+    const { error } = await sb.from('pedidos').update({ dados }).eq('id', id);
+    if(error) return error;
+    h.dadosPend = false; salvarHistorico();
+  }
+  return null;
+}
 function sincronizarHistorico(){
   return sincronizando ||= (async () => {
     try{
-      let error = await enviarPendentes(), linhas = [];
+      let error = await enviarPendentes() || await enviarEdicoes(), linhas = [];
       for(let de = 0; !error; de += 1000){
         const r = await sb.from('pedidos').select('*').order('criado_em', { ascending: false }).range(de, de + 999);
         error = r.error; if(error) break;
@@ -1471,6 +1498,7 @@ function sincronizarHistorico(){
         historico = linhas.map(l => {
           const h = aqui.get(l.id);
           if(h && h.token && h.estado === 'fechado') return h;   // desfazer interrompido aqui: dá para continuar
+          if(h && h.dadosPend) return { ...h, estado: l.estado };   // edição ainda não gravada no banco
           return { ...l.dados, id: l.id, criado: l.criado_em, estado: l.estado, pend: false };
         }).concat(historico.filter(h => h.pend && !vistos.has(h.id)))
           .sort((a, b) => Date.parse(b.criado) - Date.parse(a.criado));
@@ -1501,6 +1529,134 @@ async function reservarDesfazer(alvo, salvar){
   return r.data[0].desfazer === alvo.token;
 }
 
+/* ---- Editar um pedido já fechado ----
+   Abre o pedido na mesma tela de montar. Ao salvar, tira do estoque só o que aumentou
+   e devolve o que diminuiu ou saiu. O pedido que estava sendo montado fica guardado e volta depois. */
+const CHAVE_GUARDADO = 'pinkPedidoGuardado';
+function pegarRascunho(){
+  let r = null;
+  try{ r = JSON.parse(localStorage.getItem(CHAVE_GUARDADO) || 'null'); localStorage.removeItem(CHAVE_GUARDADO); }catch(e){}
+  return r ? { ...pedidoVazio(), ...r } : pedidoVazio();
+}
+function voltarAoRascunho(){
+  pedido = pegarRascunho(); $('pBusca').value = ''; $('pColadoStatus').textContent = ''; $('erroPedido').textContent = ''; mudouPedido();
+}
+const chaveItem = (id, v) => id + ':' + chaveV(v);
+const qtdsDe = itens => itens.filter(i => !i.extra).reduce((m, i) => (m[chaveItem(i.id, i.v)] = (m[chaveItem(i.id, i.v)] || 0) + i.qtd, m), {});
+function editarPedido(h){
+  if(pedidoOcupado) return;
+  if(h.estado !== 'fechado'){ alert('Este pedido teve a baixa desfeita e não pode ser editado.'); return; }
+  if(pedido.estado === 'fechando'){ alert('Há um pedido interrompido na tela "Fechar pedido". Confira ele antes de editar outro.'); return; }
+  if(!(pedido.editando && pedido.editando.id === h.id)){
+    if(pedido.editando && !confirm('Você está editando outro pedido. Sair dele sem salvar?')) return;
+    if(!pedido.editando && pedido.estado === 'aberto' && (pedido.itens.length || pedido.cliente.trim()))
+      try{ localStorage.setItem(CHAVE_GUARDADO, JSON.stringify(pedido)); }catch(e){}
+    const c = JSON.parse(JSON.stringify(h));
+    pedido = { ...pedidoVazio(), cliente: c.cliente, pag: c.pag ?? -1, itens: c.itens,
+      editando: { id: c.id, versao: c.versao || 0, baixas: c.baixas || [], antes: qtdsDe(c.itens) } };
+  }
+  $('pBusca').value = ''; $('pColadoStatus').textContent = ''; $('erroPedido').textContent = '';
+  mudouPedido();
+  if($('dlgHistorico').open) $('dlgHistorico').close();
+  if(!$('dlgPedido').open) $('dlgPedido').showModal();
+}
+// O que muda no estoque: delta > 0 tira, delta < 0 devolve (só até o que este pedido tirou)
+function mudancasDaEdicao(){
+  const ed = pedido.editando, depois = qtdsDe(pedido.itens), nomes = {};
+  [...ed.baixas.flatMap(b => b.itens.map(i => ({ ...i, id: b.id }))), ...pedido.itens.filter(i => !i.extra)]
+    .forEach(i => { nomes[chaveItem(i.id, i.v)] = i; });
+  return Object.keys({ ...ed.antes, ...depois }).map(k => ({ k, ...nomes[k], delta: (depois[k] || 0) - (ed.antes[k] || 0) }))
+    .filter(x => x.delta);
+}
+// Guarda o progresso: noPedido = quanto a quantidade do pedido mudou, noEstoque = quanto este pedido tirou (+) ou devolveu (−)
+function anotarNaEdicao(x, noPedido, noEstoque){
+  const ed = pedido.editando;
+  ed.antes[x.k] = (ed.antes[x.k] || 0) + noPedido;
+  if(!ed.antes[x.k]) delete ed.antes[x.k];
+  let b = ed.baixas.find(b => b.id === x.id);
+  if(!b){ b = { id: x.id, itens: [] }; ed.baixas.push(b); }
+  let i = b.itens.find(i => chaveV(i.v) === chaveV(x.v));
+  if(!i){ i = { v: x.v, qtd: 0, nome: x.nome }; b.itens.push(i); }
+  i.qtd += noEstoque; i.nome = x.nome;
+  b.itens = b.itens.filter(i => i.qtd > 0);
+  ed.baixas = ed.baixas.filter(b => b.itens.length);
+  salvarPedido();
+}
+async function salvarEdicao(){
+  const ed = pedido.editando;
+  if(sincronizando) await sincronizando;
+  let h = historico.find(x => x.id === ed.id);
+  if(!h || h.estado !== 'fechado') throw new Error('Este pedido foi desfeito ou não está mais no histórico. Nada foi alterado.');
+  if(!h.pend){   // confere se outro aparelho mexeu nele
+    const r = await sb.from('pedidos').select('estado,dados').eq('id', ed.id);
+    if(r.error && !tabelaNaoExiste(r.error)) throw new Error('Não consegui falar com o banco agora. Nada foi alterado; tente de novo.');
+    const l = r.data && r.data[0];
+    if(l && (l.estado !== 'fechado' || (l.dados.versao || 0) !== ed.versao))
+      throw new Error('Este pedido foi alterado ou desfeito em outro aparelho. Saia da edição e abra de novo pelo histórico. Nada foi alterado.');
+  }
+  const mud = mudancasDaEdicao(), tirar = mud.filter(x => x.delta > 0), devolver = mud.filter(x => x.delta < 0);
+  const porProduto = l => [...new Set(l.map(x => x.id))].map(id => [id, l.filter(x => x.id === id)]);
+  const feitos = [], falhas = [], anotados = [];
+  try{
+    for(const [id, lista] of porProduto(tirar)){
+      const ok = await mexerEstoque(id, lista.map(x => ({ v: x.v, nome: x.nome, qtd: x.delta })), -1);
+      for(const x of lista){
+        const tirou = ok.some(o => chaveV(o.v) === chaveV(x.v)) ? x.delta : 0;   // 0 = peça sem controle de estoque
+        anotarNaEdicao(x, x.delta, tirou); anotados.push({ x, tirou });
+        if(tirou) feitos.push({ ...x, qtd: tirou });
+      }
+    }
+  }catch(e){
+    for(const { x, tirou } of anotados){   // desfaz o que já tinha feito nesta tentativa
+      if(tirou){
+        try{ if(!(await mexerEstoque(x.id, [{ v: x.v, nome: x.nome, qtd: tirou }], +1)).length) falhas.push(x.nome); }
+        catch(err){ falhas.push(x.nome); }
+      }
+      anotarNaEdicao(x, -x.delta, -tirou);
+    }
+    if(e.incerto) falhas.push(e.incerto);
+    e.message += falhas.length ? `\n\nATENÇÃO: confira à mão o estoque de: ${falhas.join(', ')}.` : '\n\nNada foi alterado no estoque.';
+    throw e;
+  }
+  for(const [id, lista] of porProduto(devolver)){
+    const itens = lista.map(x => ({ ...x, qtd: Math.min(-x.delta, jaBaixado(x.id, x.v)) }));
+    const comBaixa = itens.filter(x => x.qtd > 0);
+    let ok = [];
+    if(comBaixa.length){
+      try{ ok = await mexerEstoque(id, comBaixa.map(x => ({ v: x.v, nome: x.nome, qtd: x.qtd })), +1); }catch(e){}
+      comBaixa.forEach(x => ok.some(o => chaveV(o.v) === chaveV(x.v)) ? feitos.push({ ...x, qtd: -x.qtd }) : falhas.push(x.nome));
+    }
+    for(const x of itens) anotarNaEdicao(x, x.delta, -x.qtd);   // sai do pedido mesmo se não deu para devolver (fica no aviso)
+  }
+  // grava o pedido novo no histórico
+  h = historico.find(x => x.id === ed.id) || h;
+  const agora = new Date().toISOString();
+  Object.assign(h, { cliente: pedido.cliente.trim(), pag: pedido.pag, itens: JSON.parse(JSON.stringify(pedido.itens)),
+    baixas: JSON.parse(JSON.stringify(pedido.editando.baixas)), pecas: totalPecas(), total: totalPedido(), mensagem: mensagemDoPedido(),
+    versao: ed.versao + 1, editado: agora, dadosPend: true });
+  salvarHistorico();
+  const resumo = feitos.map(x => `${x.qtd > 0 ? 'Saiu' : 'Voltou'} do estoque: ${Math.abs(x.qtd)}x ${x.nome}`).join('\n');
+  pedido = { ...pedidoVazio(), id: h.id, criado: h.criado, cliente: h.cliente, pag: h.pag, itens: h.itens, baixas: h.baixas,
+    estado: 'fechado', editado: true,
+    aviso: (falhas.length ? `ATENÇÃO: confira à mão o estoque de: ${falhas.join(', ')}.\n\n` : '') + (resumo || 'O estoque não mudou.') + '\n\nMande a mensagem nova para a cliente.' };
+  salvarPedido();
+}
+async function confirmarEdicao(){
+  if(!pedido.cliente.trim()){ $('erroPedido').textContent = 'Escreva o nome da cliente.'; $('pCliente').focus(); return; }
+  const semPreco = pedido.itens.filter(i => !i.preco).map(i => i.nome);
+  if(semPreco.length){ $('erroPedido').textContent = 'Coloque o preço de: ' + semPreco.join(', '); return; }
+  const mud = mudancasDaEdicao();
+  const linhas = mud.map(x => `${x.delta > 0 ? '+' : '−'}${Math.abs(x.delta)} ${x.nome}`).join('\n');
+  if(!confirm(`Salvar o pedido de ${pedido.cliente.trim()}?\n\n${totalPecas()} peça(s) · ${reais(totalPedido())}\n\n${linhas ? 'Muda no estoque:\n' + linhas : 'Nenhuma peça muda no estoque.'}`)) return;
+  pedidoOcupado = true; renderPedido();
+  try{ await salvarEdicao(); }
+  catch(e){ $('erroPedido').textContent = e.message; }
+  pedidoOcupado = false;
+  await carregarProdutosAdmin().catch(() => {});
+  renderPedido(); renderHistorico();
+  Promise.resolve(sincronizando).then(sincronizarHistorico);
+}
+
 const mesDe = h => { const d = new Date(h.criado); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 function renderHistorico(){
   const meses = [...new Set(historico.map(mesDe))].sort().reverse(), mesAtual = $('hMes').value;
@@ -1520,11 +1676,12 @@ function renderHistorico(){
     const d = new Date(h.criado), desfeito = h.estado === 'desfeito';
     return `<details data-id="${escapeHtml(h.id)}" ${abertos.has(h.id) ? 'open' : ''} class="${desfeito ? 'h-desfeito' : ''}">
       <summary class="h-linha"><span class="h-nome">${escapeHtml(h.cliente)}</span><b>${reais(h.total)}</b>
-        <small>${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${desfeito ? ' · Baixa desfeita' : ''}</small>
+        <small>${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${desfeito ? ' · Baixa desfeita' : h.editado ? ' · Editado' : ''}</small>
         <small>${Number(h.pecas)} ${h.pecas === 1 ? 'peça' : 'peças'}</small></summary>
       <textarea readonly rows="${Math.min(18, String(h.mensagem).split('\n').length + 1)}" style="width:100%;" aria-label="Mensagem do pedido">${escapeHtml(h.mensagem)}</textarea>
       <div class="p-botoes">
         ${!desfeito && h.baixas.length ? '<button type="button" class="btn btn-excluir btn-sm" data-h="desfazer">Desfazer baixa</button>' : ''}
+        ${!desfeito ? '<button type="button" class="btn btn-ghost btn-sm" data-h="editar">Editar</button>' : ''}
         <button type="button" class="btn btn-ghost btn-sm" data-h="whats">Abrir no WhatsApp</button>
         <button type="button" class="btn btn-primary btn-sm" data-h="copiar">Copiar mensagem</button>
       </div>
@@ -1564,6 +1721,7 @@ $('hLista').addEventListener('click', async e => {
   const b = e.target.closest('button[data-h]'); if(!b) return;
   const caixa = b.closest('details'), h = historico.find(x => x.id === caixa.dataset.id); if(!h) return;
   if(b.dataset.h === 'desfazer') return desfazerDoHistorico(h);
+  if(b.dataset.h === 'editar') return editarPedido(h);
   if(b.dataset.h === 'whats') return void window.open('https://wa.me/?text=' + encodeURIComponent(h.mensagem), '_blank', 'noopener');
   try{ await navigator.clipboard.writeText(h.mensagem); }
   catch(err){ caixa.querySelector('textarea').select(); document.execCommand('copy'); }
