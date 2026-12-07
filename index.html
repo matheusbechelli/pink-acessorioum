@@ -736,8 +736,13 @@ document.addEventListener('error', e => {
 }, true);
 
 async function carregarProdutos(){
-  const { data, error } = await sb.from('produtos').select('*');
-  if(error){ console.error('Erro ao carregar produtos do Supabase:', error); produtosCarregados = true; return; }
+  let { data, error } = await sb.from('produtos').select('*').then(r => r, e => ({ error: e }));
+  if(error){
+    // Banco fora do ar: mostra a cópia do catálogo guardada no próprio site (catalogo.json)
+    console.error('Erro ao carregar produtos do banco, usando a cópia:', error);
+    try{ const r = await fetch('catalogo.json', { cache: 'no-cache' }); if(!r.ok) throw new Error(r.status); data = await r.json(); }
+    catch(e){ console.error('Cópia do catálogo indisponível:', e); produtosCarregados = true; return; }
+  }
   PRODUTOS = data.map(r => ({
     id: r.id, cod: r.cod, nome: r.nome, cat: r.cat,
     preco: Number(r.preco) || 0, de: Number(r.de) || 0, tag: r.tag || '',
