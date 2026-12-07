@@ -1,0 +1,11 @@
+rules_version = '2';
+// Cópia das regras publicadas no console do Firebase (Firestore → Regras).
+// Se mudar o e-mail do painel, troque aqui e lá.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() { return request.auth != null && request.auth.token.email == 'gabibechelli09@gmail.com'; }
+    match /loja/{doc} { allow read: if true; allow write: if admin(); }
+    match /fotos/{id} { allow read: if true; allow write: if admin(); }
+    match /pedidos/{id} { allow read, write: if admin(); }
+  }
+}

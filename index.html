@@ -697,7 +697,7 @@
 
   <div class="toast" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="banco.js"></script>
 <script>
 /* ══════════════════════════════════════════════════════════════
    CONFIGURAÇÃO — EDITE AQUI
@@ -709,34 +709,17 @@ const CONFIG = {
   instagram:  "https://www.instagram.com/pink.acessorium/",
   siteUrl:    "",                  // Quando publicar o site, cole o link aqui (ex: "https://pinkacessorium.netlify.app") para enviar a FOTO de cada peça no WhatsApp.
   infiniteTag: "",                 // InfinitePay DESATIVADO por enquanto. Para reativar, cole sua tag SEM o "$" (ex: "pinkacessorium").
-  supabaseUrl:     "https://aoukjtleqjrswabfgqbi.supabase.co",
-  supabaseAnonKey: "sb_publishable_yfJL6ucIjd6j9sH3Dms46A_a_PTTEDD",
 };
 
 /* ══════════════════════════════════════════════════════════════
-   PRODUTOS — carregados do Supabase (painel admin.html).
+   PRODUTOS — carregados do Firebase (painel admin.html; ver banco.js).
    Edite/adicione peças pelo painel, não aqui.
    ══════════════════════════════════════════════════════════════ */
 let PRODUTOS = [];
 let produtosCarregados = false;
-const sb = supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey);
-
-/* ---- Fotos leves ----
-   As fotos enviadas ao Supabase até esta data têm cópias leves no próprio site (fotos-leves/p = cards, g = janela da peça),
-   para não gastar o tráfego do Supabase. Fotos mais novas já sobem reduzidas pelo painel. Se a cópia faltar, usa a original. */
-const FOTOS_LEVES_ATE = 1796158521515;
-function srcFoto(url, tam){
-  const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  const m = String(url || '').match(/\/fotos-novas\/([^\/?#]+-(\d{13})-[a-z0-9]+)\.\w+$/);
-  return m && Number(m[2]) <= FOTOS_LEVES_ATE ? `src="fotos-leves/${tam}/${esc(m[1])}.webp" data-original="${esc(url)}"` : `src="${esc(url)}"`;
-}
-document.addEventListener('error', e => {
-  const o = e.target.dataset && e.target.dataset.original;
-  if(o){ delete e.target.dataset.original; e.target.src = o; }
-}, true);
 
 async function carregarProdutos(){
-  let { data, error } = await sb.from('produtos').select('*').then(r => r, e => ({ error: e }));
+  let { data, error } = await lerCatalogoPublico().then(data => ({ data }), e => ({ error: e }));
   if(error){
     // Banco fora do ar: mostra a cópia do catálogo guardada no próprio site (catalogo.json)
     console.error('Erro ao carregar produtos do banco, usando a cópia:', error);

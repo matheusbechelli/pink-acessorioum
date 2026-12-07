@@ -7,7 +7,9 @@
 <title>Painel · Pink Acessorium</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@200;300;400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
   :root{
     --rosa-bg:      #fff8fb;
@@ -484,28 +486,12 @@
   </div>
 </div>
 
+<script src="banco.js"></script>
 <script>
-/* ═══════════════ CONFIG — mesmo projeto Supabase do index.html ═══════════════ */
-const SUPABASE_URL      = "https://aoukjtleqjrswabfgqbi.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_yfJL6ucIjd6j9sH3Dms46A_a_PTTEDD";
-const BUCKET = "fotos-novas";
-
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+/* ═══════════════ BANCO — Firebase (configuração e fotos ficam em banco.js) ═══════════════ */
+const BUCKET = "fotos";
+const sb = criarBancoAdmin();
 const $ = id => document.getElementById(id);
-
-/* ---- Fotos leves ----
-   As fotos enviadas ao Supabase até esta data têm cópias leves no próprio site (fotos-leves/p = cards, g = janela da peça),
-   para não gastar o tráfego do Supabase. Fotos mais novas já sobem reduzidas pelo painel. Se a cópia faltar, usa a original. */
-const FOTOS_LEVES_ATE = 1796158521515;
-function srcFoto(url, tam){
-  const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  const m = String(url || '').match(/\/fotos-novas\/([^\/?#]+-(\d{13})-[a-z0-9]+)\.\w+$/);
-  return m && Number(m[2]) <= FOTOS_LEVES_ATE ? `src="fotos-leves/${tam}/${esc(m[1])}.webp" data-original="${esc(url)}"` : `src="${esc(url)}"`;
-}
-document.addEventListener('error', e => {
-  const o = e.target.dataset && e.target.dataset.original;
-  if(o){ delete e.target.dataset.original; e.target.src = o; }
-}, true);
 
 let produtosCache = [];
 let editandoId = null;
@@ -1015,7 +1001,7 @@ $('fFotosExtra').addEventListener('change', () => {
 });
 
 /* ---- Upload de foto pro Storage ---- */
-// Reduz a foto antes de subir (foto grande demais gasta o limite do Supabase). Se não der, sobe a original.
+// Reduz a foto antes de subir (foto grande demais gasta o limite do banco). Se não der, sobe a original.
 async function reduzirFoto(file){
   if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)) return file;
   const url = URL.createObjectURL(file);
@@ -1437,7 +1423,7 @@ $('btnWhatsPedido').addEventListener('click', () => window.open('https://wa.me/?
 
 /* ═══════════════ HISTÓRICO DE PEDIDOS ═══════════════
    Todo pedido fechado entra aqui. Fica guardado neste aparelho e, se a tabela "pedidos" existir
-   no Supabase (supabase/pedidos.sql), também no banco, aparecendo em todos os aparelhos. */
+   no Firebase (coleção "pedidos"), também no banco, aparecendo em todos os aparelhos. */
 const CHAVE_HIST = 'pinkHistoricoPedidos';
 let historico = [];        // { id, criado, estado, cliente, pag, itens, baixas, pecas, total, mensagem, pend } — pend = ainda não está no banco
 let nuvem = '';            // '' ainda não sei | 'ok' | 'sem-tabela' | 'erro'
