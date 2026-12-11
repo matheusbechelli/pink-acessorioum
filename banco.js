@@ -205,10 +205,13 @@ function criarBancoAdmin(){
     storage: { from: () => ({
       upload: async (nome, file) => {
         try{
-          let g = file.size <= 600000 ? await lerArquivo(file) : await reduzir(file, 1200, .8);
-          if(g.length > 900000) g = await reduzir(file, 1000, .7);
-          if(g.length > 900000) throw new Error('Essa foto é grande demais. Tente outra.');
-          const p = await reduzir(file, 480, .8);
+          let p = await reduzir(file, 1200, .9);   // cards em alta qualidade
+          if(p.length > 450000) p = await reduzir(file, 1000, .85);
+          const cabe = 1000000 - p.length;           // p + g precisam caber num documento (1 MB)
+          let g = file.size * 1.37 < cabe ? await lerArquivo(file) : await reduzir(file, 1600, .85);
+          if(g.length > cabe) g = await reduzir(file, 1200, .8);
+          if(g.length > cabe) g = p;                 // usa a mesma da capa
+          if(p.length > 950000) throw new Error('Essa foto é grande demais. Tente outra.');
           await db.collection('fotos').doc(idDaFoto(nome)).set({ p, g });
           return { error: null };
         }catch(e){ return { error: erro(e) }; }
