@@ -32,6 +32,8 @@ function srcFoto(url, tam){
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const s = String(url || '');
   if(s.startsWith('fb:')) return `src="${FOTO_VAZIA}" data-fb="${esc(s.slice(3))}" data-tam="${tam === 'g' ? 'g' : 'p'}"`;
+  const l = s.match(/^fotos\/([^\/?#]+)\.(jpe?g|png)$/i);   // fotos antigas do próprio site: versões em alta em fotos-leves/*/local
+  if(l) return `src="fotos-leves/${tam === 'g' ? 'g' : 'p'}/local/${esc(l[1])}.webp" data-original="${esc(s)}"`;
   const m = s.match(/\/fotos-novas\/([^\/?#]+-(\d{13})-[a-z0-9]+)\.\w+$/);
   return m && Number(m[2]) <= FOTOS_LEVES_ATE ? `src="fotos-leves/${tam}/${esc(m[1])}.webp" data-original="${esc(url)}"` : `src="${esc(url)}"`;
 }
