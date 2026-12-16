@@ -1144,8 +1144,7 @@ function adicionarAoPedido(p, variacao, qtd){
   }
   item.qtd += qtd;
 }
-function adicionarExtra(nome, preco, qtd){
-  const chave = 'extra:' + nome;
+function adicionarExtra(nome, preco, qtd, chave = 'extra:' + nome){
   let item = pedido.itens.find(i => i.chave === chave);
   if(!item){ item = { chave, extra: true, nome, preco, qtd: 0 }; pedido.itens.push(item); }
   item.qtd += qtd;
@@ -1295,7 +1294,7 @@ function renderPedido(){
 function renderResumoPedido(){
   $('pTotais').innerHTML = `<span>${totalPecas()} ${totalPecas() === 1 ? 'peça' : 'peças'}</span><b>${reais(totalPedido())}</b>`;
   $('pMensagem').value = $('pMensagemPronta').value = mensagemDoPedido();
-  $('btnConfirmarPedido').disabled = pedidoOcupado || !totalPecas();
+  $('btnConfirmarPedido').disabled = pedidoOcupado || !pedido.itens.length;   // pode ser só gift card
 }
 function renderItensPedido(){
   $('pItens').innerHTML = pedido.itens.map((i, n) => {
@@ -1328,7 +1327,13 @@ function renderResultadosPedido(){
 function mudouPedido(){ salvarPedido(); renderPedido(); }
 
 $('pPagamento').innerHTML = '<option value="-1">Deixar em branco</option>' + PEDIDO_PAGAMENTOS.map((t, i) => `<option value="${i}">${escapeHtml(t)}</option>`).join('');
-$('pExtras').innerHTML = PEDIDO_EXTRAS.map((x, n) => `<button type="button" class="btn btn-ghost btn-sm" data-extra="${n}">+ ${x.nome} (${reais(x.preco)})</button>`).join('');
+$('pExtras').innerHTML = PEDIDO_EXTRAS.map((x, n) => `<button type="button" class="btn btn-ghost btn-sm" data-extra="${n}">+ ${x.nome} (${reais(x.preco)})</button>`).join('')
+  + '<button type="button" class="btn btn-ghost btn-sm" data-gift>+ Gift card (você escolhe o valor)</button>';
+// Gift card: valor livre; cada valor diferente vira uma linha própria no pedido
+function adicionarGiftCard(valor){
+  valor = Math.round(valor * 100) / 100;
+  adicionarExtra('Gift card', valor, 1, 'extra:Gift card:' + valor);
+}
 
 $('btnAbrirPedido').addEventListener('click', () => { renderPedido(); $('dlgPedido').showModal(); });
 $('btnFecharDlg').addEventListener('click', () => $('dlgPedido').close());
@@ -1338,7 +1343,16 @@ $('pPagamento').addEventListener('change', e => { pedido.pag = Number(e.target.v
 $('pBusca').addEventListener('input', renderResultadosPedido);
 $('pExtras').addEventListener('click', e => {
   const b = e.target.closest('[data-extra]');
-  if(b){ const x = PEDIDO_EXTRAS[b.dataset.extra]; adicionarExtra(x.nome, x.preco, 1); mudouPedido(); }
+  if(b){ const x = PEDIDO_EXTRAS[b.dataset.extra]; adicionarExtra(x.nome, x.preco, 1); mudouPedido(); return; }
+  if(e.target.closest('[data-gift]')){
+    const t = prompt('Valor do gift card (R$):');
+    if(t == null) return;
+    let s = t.replace(/[^\d.,]/g, '');
+    s = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /\.\d{1,2}$/.test(s) ? s : s.replace(/\./g, '');   // aceita 150 · 150,50 · 1.500 · 150.50
+    const valor = Number(s);
+    if(!(valor > 0)){ alert('Digite um valor, por exemplo 100 ou 150,00.'); return; }
+    adicionarGiftCard(valor); mudouPedido();
+  }
 });
 $('pResultados').addEventListener('click', e => {
   const b = e.target.closest('[data-add]');
@@ -1379,7 +1393,7 @@ $('btnConfirmarPedido').addEventListener('click', async () => {
   if(!pedido.cliente.trim()){ $('erroPedido').textContent = 'Escreva o nome da cliente.'; $('pCliente').focus(); return; }
   const semPreco = pedido.itens.filter(i => !i.preco).map(i => i.nome);
   if(semPreco.length){ $('erroPedido').textContent = 'Coloque o preço de: ' + semPreco.join(', '); return; }
-  if(!confirm(`Fechar o pedido de ${pedido.cliente.trim()}?\n\n${totalPecas()} peça(s) · ${reais(totalPedido())}\n\nAs peças vão sair do estoque.`)) return;
+  if(!confirm(`Fechar o pedido de ${pedido.cliente.trim()}?\n\n${totalPecas()} peça(s) · ${reais(totalPedido())}${totalPecas() ? '\n\nAs peças vão sair do estoque.' : ''}`)) return;
   pedidoOcupado = true;
   try{ const p = darBaixa(); renderPedido(); await p; }
   catch(e){ $('erroPedido').textContent = e.message; }
