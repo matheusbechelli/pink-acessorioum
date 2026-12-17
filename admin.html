@@ -292,6 +292,9 @@
   .h-caiu{ grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; font-size:13px; color:var(--texto-claro); margin-top:-2px; }
   .h-ab-caiu{ width:130px; }
   .h-tirar{ width:28px; height:28px; border:none; border-radius:8px; background:none; color:var(--verm); font-size:20px; cursor:pointer; line-height:1; }
+  .h-desc{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:8px 0; border-bottom:1px solid var(--rosa-suave); }
+  .h-desc input{ width:90px; margin-left:6px; padding:6px 8px; border:1px solid var(--rosa-medio); border-radius:8px; background:#fff; color:var(--texto); }
+  .h-riscado{ color:var(--texto-claro); font-size:13px; }
   .h-pagto-res{ display:flex; justify-content:space-between; gap:10px; padding:8px 0; }
   .h-abater{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .h-abater :is(input, select){ padding:8px 10px; border:1px solid var(--rosa-medio); border-radius:10px; background:#fff; color:var(--texto); min-width:0; }
@@ -525,7 +528,7 @@
   </div>
 </div>
 
-<script src="banco.js?v=3"></script>
+<script src="banco.js?v=4"></script>
 <script>
 /* ═══════════════ BANCO — Firebase (configuração e fotos ficam em banco.js) ═══════════════ */
 const BUCKET = "fotos";
@@ -1507,8 +1510,8 @@ function registrarNoHistorico(){
 async function enviarPendentes(){
   const lista = historico.filter(h => h.pend);
   if(!lista.length) return null;
-  const { error } = await sb.from('pedidos').upsert(lista.map(({ id, criado, estado, pend, token, dadosPend, pago, pagoPend, pagtos, ...dados }) =>
-    ({ id, criado_em: criado, estado, pago: pago ?? null, pagtos: pagtos ?? null, dados })), { onConflict: 'id', ignoreDuplicates: true });
+  const { error } = await sb.from('pedidos').upsert(lista.map(({ id, criado, estado, pend, token, dadosPend, pago, pagoPend, pagtos, desc, ...dados }) =>
+    ({ id, criado_em: criado, estado, pago: pago ?? null, pagtos: pagtos ?? null, desc: desc ?? null, dados })), { onConflict: 'id', ignoreDuplicates: true });
   if(error) return error;
   lista.forEach(h => { h.pend = false; }); salvarHistorico();
   return null;
@@ -1516,7 +1519,7 @@ async function enviarPendentes(){
 // Pedidos editados neste aparelho que ainda não foram gravados no banco
 async function enviarEdicoes(){
   for(const h of historico.filter(x => x.dadosPend && !x.pend)){
-    const { id, criado, estado, pend, token, dadosPend, pago, pagoPend, pagtos, ...dados } = h;
+    const { id, criado, estado, pend, token, dadosPend, pago, pagoPend, pagtos, desc, ...dados } = h;
     const { error } = await sb.from('pedidos').update({ dados }).eq('id', id);
     if(error) return error;
     h.dadosPend = false; salvarHistorico();
@@ -1526,10 +1529,10 @@ async function enviarEdicoes(){
 // Cor do pagamento e valores abatidos marcados neste aparelho e ainda não gravados no banco
 async function enviarPagos(){
   for(const h of historico.filter(x => x.pagoPend && !x.pend)){
-    const pago = h.pago ?? null, pagtos = h.pagtos ?? null, antes = JSON.stringify([pago, pagtos]);
-    const { error } = await sb.from('pedidos').update({ pago, pagtos }).eq('id', h.id);
+    const pago = h.pago ?? null, pagtos = h.pagtos ?? null, desc = h.desc ?? null, antes = JSON.stringify([pago, pagtos, desc]);
+    const { error } = await sb.from('pedidos').update({ pago, pagtos, desc }).eq('id', h.id);
     if(error) return error;
-    if(JSON.stringify([h.pago ?? null, h.pagtos ?? null]) === antes){ h.pagoPend = false; salvarHistorico(); }
+    if(JSON.stringify([h.pago ?? null, h.pagtos ?? null, h.desc ?? null]) === antes){ h.pagoPend = false; salvarHistorico(); }
   }
   return null;
 }
@@ -1550,7 +1553,7 @@ function sincronizarHistorico(){
         historico = linhas.map(l => {
           const h = aqui.get(l.id);
           if(h && h.token && h.estado === 'fechado') return h;   // desfazer interrompido aqui: dá para continuar
-          const pg = h && h.pagoPend ? { pago: h.pago, pagtos: h.pagtos, pagoPend: true } : { pago: l.pago ?? null, pagtos: l.pagtos ?? null };   // cor ainda não gravada fica a daqui
+          const pg = h && h.pagoPend ? { pago: h.pago, pagtos: h.pagtos, desc: h.desc, pagoPend: true } : { pago: l.pago ?? null, pagtos: l.pagtos ?? null, desc: l.desc ?? null };   // cor ainda não gravada fica a daqui
           if(h && h.dadosPend) return { ...h, estado: l.estado, ...pg };   // edição ainda não gravada no banco
           return { ...l.dados, id: l.id, criado: l.criado_em, estado: l.estado, pend: false, ...pg };
         }).concat(historico.filter(h => h.pend && !vistos.has(h.id)))
@@ -1722,12 +1725,15 @@ const NOME_FORMA = { pix: 'Pix', din: 'Dinheiro', cartao: 'Cartão', sem: 'Sem f
 function pagamentosDe(h){
   if(Array.isArray(h.pagtos)) return h.pagtos;
   if(h.pago === 'andamento' || h.pago === 'nao') return [];
-  return [{ d: h.criado, v: Number(h.total), f: grupoPag(Number(h.pag)), auto: true }];
+  return [{ d: h.criado, v: devidoCent(h) / 100, f: grupoPag(Number(h.pag)), auto: true }];
 }
 // Cor que aparece: a marcada, ou a que bate com o que foi pago
 const corDe = h => h.pago || '';   // cores só mudam quando você toca nelas
 const pagoCent = h => pagamentosDe(h).reduce((s, p) => s + centavos(p.v), 0);
-const faltaCent = h => Math.max(0, centavos(h.total) - pagoCent(h));
+// Desconto dado à cliente (h.desc, em reais): o que ela deve é o pedido menos o desconto
+const descCent = h => Math.min(centavos(h.desc || 0), centavos(h.total));
+const devidoCent = h => centavos(h.total) - descCent(h);
+const faltaCent = h => Math.max(0, devidoCent(h) - pagoCent(h));
 const mesDaData = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const nomeMes = m => new Date(m + '-15T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 function formasDe(h){
@@ -1735,14 +1741,14 @@ function formasDe(h){
   return f.length ? f.map(x => NOME_FORMA[x] || x).join(' + ') : NOME_FORMA[grupoPag(Number(h.pag))];
 }
 function renderFechamento(mes){
-  const porMes = new Map(), vazio = () => ({ pix: 0, din: 0, cartao: 0, caiu: 0, sem: 0, vendido: 0, n: 0, falta: 0 });
+  const porMes = new Map(), vazio = () => ({ pix: 0, din: 0, cartao: 0, caiu: 0, sem: 0, vendido: 0, desc: 0, n: 0, falta: 0 });
   const pegar = m => porMes.get(m) || (porMes.set(m, vazio()), porMes.get(m));
   let faltaTudo = 0;
   for(const h of historico){
     if(h.estado === 'desfeito') continue;
     faltaTudo += faltaCent(h);
     const m = mesDe(h);
-    if(!mes || m === mes){ const t = pegar(m); t.vendido += centavos(h.total); t.n++; t.falta += faltaCent(h); }
+    if(!mes || m === mes){ const t = pegar(m); t.vendido += devidoCent(h); t.desc += descCent(h); t.n++; t.falta += faltaCent(h); }
     for(const p of pagamentosDe(h)){   // o dinheiro entra no mês em que foi pago
       const mp = mesDaData(p.d);
       if(!mes || mp === mes){ const t = pegar(mp); t[p.f in NOME_FORMA ? p.f : 'sem'] += centavos(p.v); if(p.f === 'cartao') t.caiu += caiuCent(p); }
@@ -1758,7 +1764,8 @@ function renderFechamento(mes){
       ${t.sem ? linha('Sem forma marcada', t.sem) : ''}
       ${linha('Total recebido', t.pix + t.din + t.cartao + t.sem, 'h-fech-total')}
       ${t.cartao !== t.caiu ? linha('Total que ficou (sem taxas)', t.pix + t.din + t.caiu + t.sem) : ''}
-      ${linha(`Vendido no mês (${t.n} ${t.n === 1 ? 'pedido' : 'pedidos'})`, t.vendido, 'h-fech-extra')}
+      ${linha(`Vendido no mês, já com desconto (${t.n} ${t.n === 1 ? 'pedido' : 'pedidos'})`, t.vendido, 'h-fech-extra')}
+      ${t.desc ? linha('Descontos dados', t.desc, 'h-fech-extra') : ''}
       ${t.falta ? linha('Falta receber desses pedidos', t.falta, 'h-fech-extra h-falta') : ''}
     </div>`).join('') || '<p class="p-vazio">Nenhum pedido neste período.</p>');
 }
@@ -1783,6 +1790,11 @@ function blocoPagamentos(h){
       ${p.f === 'cartao' ? `<div class="h-caiu"><span>${p.c != null ? `Caiu na conta <b>${reais(p.c)}</b> · taxa ${reais((centavos(p.v) - centavos(p.c)) / 100)}` : 'Valor que caiu ainda não anotado'}</span>
         <button type="button" class="btn btn-ghost btn-sm" data-caiu="${i}">${p.c != null ? 'Mudar' : 'Anotar valor que caiu'}</button></div>` : ''}</div>`).join('')
       || '<p class="p-vazio" style="margin:4px 0">Nenhum pagamento anotado ainda.</p>'}
+    <div class="h-desc">
+      <label>Desconto (R$) <input type="text" inputmode="decimal" class="h-desc-valor" placeholder="0,00" value="${descCent(h) ? (descCent(h) / 100).toFixed(2).replace('.', ',') : ''}"></label>
+      <button type="button" class="btn btn-ghost btn-sm" data-h="desconto">Salvar desconto</button>
+      ${descCent(h) ? `<span>Com desconto: <b>${reais(devidoCent(h) / 100)}</b></span>` : ''}
+    </div>
     <div class="h-pagto-res"><span>Pago: <b>${reais(pagoCent(h) / 100)}</b></span><span class="${falta ? 'h-falta' : ''}">Falta: <b>${reais(falta / 100)}</b></span></div>
     <div class="h-abater">
       <input type="text" inputmode="decimal" class="h-ab-valor" placeholder="Valor pago" value="${falta ? (falta / 100).toFixed(2).replace('.', ',') : ''}" aria-label="Valor pago">
@@ -1806,7 +1818,7 @@ function renderHistorico(){
   const lista = historico.filter(h => (!mes || mesDe(h) === mes) && (!cor || (h.estado !== 'desfeito' && corDe(h) === cor)) && (!q || normalizarTexto(h.cliente + ' ' + h.itens.map(i => `${i.nome} ${i.cod || ''}`).join(' ')).includes(q)));
   const validos = lista.filter(h => h.estado !== 'desfeito');
   $('hQtd').textContent = `${validos.length} ${validos.length === 1 ? 'pedido' : 'pedidos'}`;
-  $('hTotal').textContent = reais(validos.reduce((s, h) => s + centavos(h.total), 0) / 100);
+  $('hTotal').textContent = reais(validos.reduce((s, h) => s + devidoCent(h), 0) / 100);
   renderFechamento(mes);
   $('hStatus').textContent = !histSalvou ? 'A memória deste navegador está cheia ou bloqueada. Copie as mensagens antes de sair.'
     : nuvem === 'sem-tabela' ? 'Por enquanto o histórico fica guardado só neste aparelho.'
@@ -1815,7 +1827,7 @@ function renderHistorico(){
   $('hLista').innerHTML = lista.map(h => {
     const d = new Date(h.criado), desfeito = h.estado === 'desfeito';
     return `<details data-id="${escapeHtml(h.id)}" ${abertos.has(h.id) ? 'open' : ''} class="${desfeito ? 'h-desfeito' : ''}">
-      <summary class="h-linha"><span class="h-nome">${escapeHtml(h.cliente)}</span><span>Pedido <b>${reais(h.total)}</b></span>
+      <summary class="h-linha"><span class="h-nome">${escapeHtml(h.cliente)}</span><span>Pedido ${descCent(h) ? `<s class="h-riscado">${reais(h.total)}</s> ` : ''}<b>${reais(devidoCent(h) / 100)}</b></span>
         <small>${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${desfeito ? ' · Baixa desfeita' : botoesPago(h) + (h.editado ? ' · Editado' : '')}</small>
         <small>${desfeito ? '' : `Pago <b class="${faltaCent(h) ? 'h-falta' : 'h-ok'}">${reais(pagoCent(h) / 100)}</b>`}</small>
         <small>${Number(h.pecas)} ${h.pecas === 1 ? 'peça' : 'peças'}</small>
@@ -1863,7 +1875,7 @@ $('hLista').addEventListener('change', e => {
   if(fa){ fa.closest('.h-abater').querySelector('.h-ab-caiu').hidden = fa.value !== 'cartao'; return; }
   const sel = e.target.closest('.h-forma-auto'); if(!sel || sel.value === 'sem') return;
   const h = historico.find(x => x.id === sel.closest('details').dataset.id); if(!h) return;
-  mudarPagamentos(h, [{ d: h.criado, v: Number(h.total), f: sel.value }]);   // passa a ficar anotado com a forma escolhida
+  mudarPagamentos(h, [{ d: h.criado, v: devidoCent(h) / 100, f: sel.value }]);   // passa a ficar anotado com a forma escolhida
 });
 $('hBusca').addEventListener('input', renderHistorico);
 $('hFiltroCor').addEventListener('click', e => {   // tocar de novo na mesma cor volta a mostrar todos
@@ -1907,6 +1919,14 @@ $('hLista').addEventListener('click', async e => {
   const caixa = b.closest('details'), h = historico.find(x => x.id === caixa.dataset.id); if(!h) return;
   if(b.dataset.h === 'desfazer') return desfazerDoHistorico(h);
   if(b.dataset.h === 'editar') return editarPedido(h);
+  if(b.dataset.h === 'desconto'){
+    const t = caixa.querySelector('.h-desc-valor').value.trim();
+    const v = t ? lerValor(t) : 0;
+    if(!(v >= 0) || v > Number(h.total)){ alert('O desconto tem que ser um valor entre 0 e o valor do pedido.'); return; }
+    h.desc = v || null;
+    if(h.pagtos == null && h.pago !== 'andamento' && h.pago !== 'nao') h.pagtos = null;   // pago inteiro continua pago inteiro (já com desconto)
+    return mudarPagamentos(h, h.pagtos ?? null);
+  }
   if(b.dataset.h === 'abater'){
     const v = lerValor(caixa.querySelector('.h-ab-valor').value);
     if(!(v > 0)){ alert('Digite o valor pago, por exemplo 50 ou 75,50.'); return; }
