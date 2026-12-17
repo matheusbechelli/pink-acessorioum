@@ -158,6 +158,11 @@ function criarBancoAdmin(){
         return [{ ...row, ...q.v }];
       });
     }
+    if(q.op === 'delete'){
+      if(!porId) throw new Error('Pedido sem id');
+      await pedidos.doc(porId[1]).delete();
+      return [];
+    }
     throw new Error('Operação não suportada: ' + q.op);
   }
 
