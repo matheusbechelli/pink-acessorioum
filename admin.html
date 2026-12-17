@@ -528,7 +528,7 @@
   </div>
 </div>
 
-<script src="banco.js?v=4"></script>
+<script src="banco.js?v=5"></script>
 <script>
 /* ═══════════════ BANCO — Firebase (configuração e fotos ficam em banco.js) ═══════════════ */
 const BUCKET = "fotos";
@@ -1836,6 +1836,7 @@ function renderHistorico(){
       <textarea readonly rows="${Math.min(18, String(h.mensagem).split('\n').length + 1)}" style="width:100%;" aria-label="Mensagem do pedido">${escapeHtml(h.mensagem)}</textarea>
       <div class="p-botoes">
         ${!desfeito && h.baixas.length ? '<button type="button" class="btn btn-excluir btn-sm" data-h="desfazer">Desfazer baixa</button>' : ''}
+        <button type="button" class="btn btn-excluir btn-sm" data-h="excluir">Excluir pedido</button>
         ${!desfeito ? '<button type="button" class="btn btn-ghost btn-sm" data-h="editar">Editar</button>' : ''}
         <button type="button" class="btn btn-ghost btn-sm" data-h="whats">Abrir no WhatsApp</button>
         <button type="button" class="btn btn-primary btn-sm" data-h="copiar">Copiar mensagem</button>
@@ -1843,8 +1844,8 @@ function renderHistorico(){
     </details>`;
   }).join('') || `<p class="p-vazio">${filtroCor ? 'Nenhum pedido com essa cor.' : historico.length ? 'Nenhum pedido encontrado.' : 'Os pedidos que você fechar vão aparecer aqui.'}</p>`;
 }
-async function desfazerDoHistorico(h){
-  if(pedidoOcupado || !confirm(`Devolver ao estoque as peças do pedido de ${h.cliente}?`)) return;
+async function desfazerDoHistorico(h, semPerguntar = false){
+  if(pedidoOcupado || (!semPerguntar && !confirm(`Devolver ao estoque as peças do pedido de ${h.cliente}?`))) return;
   const id = h.id;
   pedidoOcupado = true;
   $('btnFecharHistorico').disabled = true;
@@ -1866,6 +1867,41 @@ async function desfazerDoHistorico(h){
   await carregarProdutosAdmin().catch(() => {});
   renderPedido(); renderHistorico();
   if(aviso) $('hStatus').textContent = aviso;
+}
+// Tira o pedido do histórico (e do banco). Se as peças ainda estão fora do estoque, pergunta se devolve.
+async function excluirDoHistorico(h){
+  if(pedidoOcupado) return;
+  const id = h.id, nome = h.cliente || 'sem nome';
+  if(pedido.id === id && (pedido.editando || pedido.estado === 'fechando')){
+    alert('Este pedido está aberto na tela "Fechar pedido". Termine ou saia de lá antes de excluir.'); return;
+  }
+  const comBaixa = h.estado !== 'desfeito' && h.baixas && h.baixas.length;
+  let devolver = false;
+  if(comBaixa){
+    devolver = confirm(`Excluir o pedido de ${nome}?\n\nOK = excluir e DEVOLVER as peças ao estoque\nCancelar = ver outra opção`);
+    if(!devolver && !confirm(`Excluir o pedido de ${nome} SEM mexer no estoque?\n\n(as peças continuam fora do estoque)`)) return;
+  }else if(!confirm(`Excluir o pedido de ${nome}?\n\nEle some do histórico e não dá para recuperar.`)) return;
+  if(devolver){
+    await desfazerDoHistorico(h, true);
+    h = historico.find(x => x.id === id);
+    if(!h || h.estado !== 'desfeito'){ $('hStatus').textContent = 'Não consegui devolver as peças, então o pedido não foi excluído.'; return; }
+  }
+  pedidoOcupado = true;
+  let aviso = '';
+  try{
+    if(sincronizando) await sincronizando;
+    h = historico.find(x => x.id === id);
+    if(h && !h.pend){
+      const { error } = await sb.from('pedidos').delete().eq('id', id);
+      if(error && !tabelaNaoExiste(error)) throw new Error('Não consegui excluir agora (sem internet?). Tente de novo.');
+    }
+    historico = historico.filter(x => x.id !== id); salvarHistorico();
+    if(pedido.id === id){ pedido = pedidoVazio(); salvarPedido(); }
+    aviso = `Pedido de ${nome} excluído.` + (devolver ? ' As peças voltaram ao estoque.' : '');
+  }catch(e){ aviso = e.message; }
+  pedidoOcupado = false;
+  renderPedido(); renderHistorico();
+  $('hStatus').textContent = aviso;
 }
 $('btnAbrirHistorico').addEventListener('click', () => { renderHistorico(); $('dlgHistorico').showModal(); sincronizarHistorico(); });
 $('btnFecharHistorico').addEventListener('click', () => $('dlgHistorico').close());
@@ -1919,6 +1955,7 @@ $('hLista').addEventListener('click', async e => {
   const caixa = b.closest('details'), h = historico.find(x => x.id === caixa.dataset.id); if(!h) return;
   if(b.dataset.h === 'desfazer') return desfazerDoHistorico(h);
   if(b.dataset.h === 'editar') return editarPedido(h);
+  if(b.dataset.h === 'excluir') return excluirDoHistorico(h);
   if(b.dataset.h === 'desconto'){
     const t = caixa.querySelector('.h-desc-valor').value.trim();
     const v = t ? lerValor(t) : 0;
