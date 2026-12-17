@@ -260,6 +260,38 @@
   .h-linha > :nth-child(even){ text-align:right; white-space:nowrap; }
   .h-nome{ overflow-wrap:anywhere; font-weight:500; }
   .h-desfeito b{ text-decoration:line-through; color:var(--texto-claro); }
+  .h-pago{ display:inline-flex; gap:2px; vertical-align:middle; margin-left:6px; }
+  .h-pago button{ width:26px; height:26px; padding:0; border:none; background:none; cursor:pointer; display:inline-grid; place-items:center; }
+  .h-pago button::before{ content:''; width:16px; height:16px; border-radius:50%; background:var(--cor); opacity:.22; transition:opacity .15s, transform .15s; }
+  .h-pago button:hover::before{ opacity:.55; }
+  .h-pago button[aria-pressed="true"]::before{ opacity:1; transform:scale(1.15); box-shadow:0 0 0 2px #fff, 0 0 0 3px var(--cor); }
+  .h-legenda{ font-size:12px; color:var(--texto-claro); display:flex; flex-wrap:wrap; gap:4px 14px; margin:4px 0 2px; }
+  .h-legenda i{ display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--cor); margin-right:5px; vertical-align:-1px; }
+  .h-fech{ border:1px solid var(--rosa-suave); border-radius:12px; padding:0 14px; margin:6px 0 12px; background:var(--rosa-bg); }
+  .h-fech > summary{ padding:12px 0; cursor:pointer; font-weight:600; font-size:15px; }
+  .h-fech-meses{ display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px; padding-bottom:14px; }
+  .h-fech-mes{ background:#fff; border-radius:10px; padding:10px 12px; font-size:14px; }
+  .h-fech-mes h3{ margin:0 0 6px; font-size:14px; font-weight:600; }
+  .h-fech-mes h3::first-letter{ text-transform:uppercase; }
+  .h-fech-mes div{ display:flex; justify-content:space-between; gap:10px; padding:2px 0; }
+  .h-fech-mes div span:last-child{ white-space:nowrap; }
+  .h-fech-mes small{ color:var(--texto-claro); font-size:12px; }
+  .h-fech-mes .h-fech-extra{ color:var(--texto-claro); font-size:13px; }
+  .h-fech-falta{ margin:0 0 10px; font-size:14px; }
+  .h-falta{ color:var(--verm); }
+  .h-ok{ color:#2e9e5b; }
+  .h-linha b{ font-weight:600; }
+  .h-pagtos{ background:var(--rosa-bg); border-radius:12px; padding:10px 14px; margin:4px 0 12px; font-size:14px; }
+  .h-pagtos h4{ margin:0 0 6px; font-size:14px; font-weight:600; }
+  .h-pagto{ display:grid; grid-template-columns:auto 1fr auto auto; gap:10px; align-items:center; padding:4px 0; border-bottom:1px solid var(--rosa-suave); }
+  .h-pagto small{ grid-column:1 / -1; color:var(--texto-claro); font-size:12px; margin-top:-4px; }
+  .h-forma-auto{ padding:6px 8px; border:1px solid var(--rosa-medio); border-radius:8px; background:#fff; color:var(--texto); }
+  .h-tirar{ width:28px; height:28px; border:none; border-radius:8px; background:none; color:var(--verm); font-size:20px; cursor:pointer; line-height:1; }
+  .h-pagto-res{ display:flex; justify-content:space-between; gap:10px; padding:8px 0; }
+  .h-abater{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .h-abater :is(input, select){ padding:8px 10px; border:1px solid var(--rosa-medio); border-radius:10px; background:#fff; color:var(--texto); min-width:0; }
+  .h-ab-valor{ width:110px; }
+  .h-fech-mes .h-fech-total{ border-top:1px solid var(--rosa-suave); margin-top:4px; padding-top:6px; font-weight:600; }
   #dlgHistorico details .p-botoes{ margin:10px 0 16px; }
   .p-botoes{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:14px; }
   @media (max-width:760px){
@@ -381,6 +413,8 @@
     <select id="hMes" aria-label="Mês"></select>
   </div>
   <div class="p-totais"><span id="hQtd"></span><b id="hTotal"></b></div>
+  <details class="h-fech" id="hFechBox"><summary>Fechamento do mês (Pix, dinheiro e cartão)</summary><div class="h-fech-meses" id="hFech"></div></details>
+  <div class="h-legenda"><span>Pagamento:</span><span><i style="--cor:#2e9e5b"></i>pago</span><span><i style="--cor:#e0a800"></i>em andamento</span><span><i style="--cor:#d64545"></i>não pago</span></div>
   <div class="status" id="hStatus" role="status"></div>
   <div id="hLista"></div>
 </dialog>
@@ -486,7 +520,7 @@
   </div>
 </div>
 
-<script src="banco.js"></script>
+<script src="banco.js?v=3"></script>
 <script>
 /* ═══════════════ BANCO — Firebase (configuração e fotos ficam em banco.js) ═══════════════ */
 const BUCKET = "fotos";
@@ -1111,6 +1145,11 @@ let pedidoOcupado = false;
 function salvarPedido(){ try{ localStorage.setItem(CHAVE_PEDIDO, JSON.stringify(pedido)); }catch(e){} }
 const reais = n => 'R$ ' + Number(n).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?=,))/g, '.');
 const centavos = n => Math.round(Number(n) * 100);
+function lerValor(t){   // aceita 150 · 150,50 · 1.500 · 150.50 · R$ 80
+  let s = String(t).replace(/[^\d.,]/g, '');
+  s = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /\.\d{1,2}$/.test(s) ? s : s.replace(/\./g, '');
+  return Math.round(Number(s) * 100) / 100;
+}
 
 /* ---- Variações: cada jeito de vender uma peça (simples, tamanho, opção + tamanho, letra ou opção) ---- */
 function variacoes(p){
@@ -1347,9 +1386,7 @@ $('pExtras').addEventListener('click', e => {
   if(e.target.closest('[data-gift]')){
     const t = prompt('Valor do gift card (R$):');
     if(t == null) return;
-    let s = t.replace(/[^\d.,]/g, '');
-    s = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /\.\d{1,2}$/.test(s) ? s : s.replace(/\./g, '');   // aceita 150 · 150,50 · 1.500 · 150.50
-    const valor = Number(s);
+    const valor = lerValor(t);
     if(!(valor > 0)){ alert('Digite um valor, por exemplo 100 ou 150,00.'); return; }
     adicionarGiftCard(valor); mudouPedido();
   }
@@ -1465,8 +1502,8 @@ function registrarNoHistorico(){
 async function enviarPendentes(){
   const lista = historico.filter(h => h.pend);
   if(!lista.length) return null;
-  const { error } = await sb.from('pedidos').upsert(lista.map(({ id, criado, estado, pend, token, dadosPend, ...dados }) =>
-    ({ id, criado_em: criado, estado, dados })), { onConflict: 'id', ignoreDuplicates: true });
+  const { error } = await sb.from('pedidos').upsert(lista.map(({ id, criado, estado, pend, token, dadosPend, pago, pagoPend, pagtos, ...dados }) =>
+    ({ id, criado_em: criado, estado, pago: pago ?? null, pagtos: pagtos ?? null, dados })), { onConflict: 'id', ignoreDuplicates: true });
   if(error) return error;
   lista.forEach(h => { h.pend = false; }); salvarHistorico();
   return null;
@@ -1474,17 +1511,27 @@ async function enviarPendentes(){
 // Pedidos editados neste aparelho que ainda não foram gravados no banco
 async function enviarEdicoes(){
   for(const h of historico.filter(x => x.dadosPend && !x.pend)){
-    const { id, criado, estado, pend, token, dadosPend, ...dados } = h;
+    const { id, criado, estado, pend, token, dadosPend, pago, pagoPend, pagtos, ...dados } = h;
     const { error } = await sb.from('pedidos').update({ dados }).eq('id', id);
     if(error) return error;
     h.dadosPend = false; salvarHistorico();
   }
   return null;
 }
+// Cor do pagamento e valores abatidos marcados neste aparelho e ainda não gravados no banco
+async function enviarPagos(){
+  for(const h of historico.filter(x => x.pagoPend && !x.pend)){
+    const pago = h.pago ?? null, pagtos = h.pagtos ?? null, antes = JSON.stringify([pago, pagtos]);
+    const { error } = await sb.from('pedidos').update({ pago, pagtos }).eq('id', h.id);
+    if(error) return error;
+    if(JSON.stringify([h.pago ?? null, h.pagtos ?? null]) === antes){ h.pagoPend = false; salvarHistorico(); }
+  }
+  return null;
+}
 function sincronizarHistorico(){
   return sincronizando ||= (async () => {
     try{
-      let error = await enviarPendentes() || await enviarEdicoes(), linhas = [];
+      let error = await enviarPendentes() || await enviarEdicoes() || await enviarPagos(), linhas = [];
       for(let de = 0; !error; de += 1000){
         const r = await sb.from('pedidos').select('*').order('criado_em', { ascending: false }).range(de, de + 999);
         error = r.error; if(error) break;
@@ -1498,8 +1545,9 @@ function sincronizarHistorico(){
         historico = linhas.map(l => {
           const h = aqui.get(l.id);
           if(h && h.token && h.estado === 'fechado') return h;   // desfazer interrompido aqui: dá para continuar
-          if(h && h.dadosPend) return { ...h, estado: l.estado };   // edição ainda não gravada no banco
-          return { ...l.dados, id: l.id, criado: l.criado_em, estado: l.estado, pend: false };
+          const pg = h && h.pagoPend ? { pago: h.pago, pagtos: h.pagtos, pagoPend: true } : { pago: l.pago ?? null, pagtos: l.pagtos ?? null };   // cor ainda não gravada fica a daqui
+          if(h && h.dadosPend) return { ...h, estado: l.estado, ...pg };   // edição ainda não gravada no banco
+          return { ...l.dados, id: l.id, criado: l.criado_em, estado: l.estado, pend: false, ...pg };
         }).concat(historico.filter(h => h.pend && !vistos.has(h.id)))
           .sort((a, b) => Date.parse(b.criado) - Date.parse(a.criado));
         salvarHistorico();
@@ -1657,6 +1705,83 @@ async function confirmarEdicao(){
   Promise.resolve(sincronizando).then(sincronizarHistorico);
 }
 
+const PAGO_CORES = [['pago', 'Pago', '#2e9e5b'], ['andamento', 'Em andamento', '#e0a800'], ['nao', 'Não pago', '#d64545']];
+const botoesPago = h => `<span class="h-pago" role="group" aria-label="Situação do pagamento">${PAGO_CORES.map(([v, nome, cor]) =>
+  `<button type="button" data-pago="${v}" style="--cor:${cor}" title="${nome}" aria-label="${nome}" aria-pressed="${corDe(h) === v}"></button>`).join('')}</span>`;
+// Forma de pagamento do pedido (posição em PEDIDO_PAGAMENTOS): 0 Pix, 1 Dinheiro, 2 e 3 cartão
+const grupoPag = pag => pag === 0 ? 'pix' : pag === 1 ? 'din' : pag === 2 || pag === 3 ? 'cartao' : 'sem';
+const NOME_FORMA = { pix: 'Pix', din: 'Dinheiro', cartao: 'Cartão', sem: 'Sem forma' };
+/* Pagamentos do pedido (h.pagtos = [{ d: data, v: valor, f: 'pix'|'din'|'cartao' }]).
+   Pedido sem nenhum abatimento anotado conta como pago inteiro no dia do pedido (como sempre foi),
+   a não ser que esteja marcado em amarelo ou vermelho. */
+function pagamentosDe(h){
+  if(Array.isArray(h.pagtos)) return h.pagtos;
+  if(h.pago === 'andamento' || h.pago === 'nao') return [];
+  return [{ d: h.criado, v: Number(h.total), f: grupoPag(Number(h.pag)), auto: true }];
+}
+// Cor que aparece: a marcada, ou a que bate com o que foi pago
+const corDe = h => h.pago || (faltaCent(h) === 0 ? 'pago' : pagoCent(h) > 0 ? 'andamento' : 'nao');
+const pagoCent = h => pagamentosDe(h).reduce((s, p) => s + centavos(p.v), 0);
+const faltaCent = h => Math.max(0, centavos(h.total) - pagoCent(h));
+const mesDaData = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const nomeMes = m => new Date(m + '-15T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+function formasDe(h){
+  const f = [...new Set(pagamentosDe(h).map(p => p.f))];
+  return f.length ? f.map(x => NOME_FORMA[x] || x).join(' + ') : NOME_FORMA[grupoPag(Number(h.pag))];
+}
+function renderFechamento(mes){
+  const porMes = new Map(), vazio = () => ({ pix: 0, din: 0, cartao: 0, sem: 0, vendido: 0, n: 0, falta: 0 });
+  const pegar = m => porMes.get(m) || (porMes.set(m, vazio()), porMes.get(m));
+  let faltaTudo = 0;
+  for(const h of historico){
+    if(h.estado === 'desfeito') continue;
+    faltaTudo += faltaCent(h);
+    const m = mesDe(h);
+    if(!mes || m === mes){ const t = pegar(m); t.vendido += centavos(h.total); t.n++; t.falta += faltaCent(h); }
+    for(const p of pagamentosDe(h)){   // o dinheiro entra no mês em que foi pago
+      const mp = mesDaData(p.d);
+      if(!mes || mp === mes) pegar(mp)[p.f in NOME_FORMA ? p.f : 'sem'] += centavos(p.v);
+    }
+  }
+  const linha = (nome, c, cls = '') => `<div class="${cls}"><span>${nome}</span><span>${reais(c / 100)}</span></div>`;
+  $('hFech').innerHTML = `<p class="h-fech-falta">Falta receber de todas as clientes: <b>${reais(faltaTudo / 100)}</b></p>`
+    + ([...porMes].sort((a, b) => b[0].localeCompare(a[0])).map(([m, t]) => `<div class="h-fech-mes">
+      <h3>${escapeHtml(nomeMes(m))}</h3>
+      <small>Recebido no mês</small>
+      ${linha('Pix', t.pix)}${linha('Dinheiro', t.din)}${linha('Cartão', t.cartao)}${t.sem ? linha('Sem forma marcada', t.sem) : ''}
+      ${linha('Total recebido', t.pix + t.din + t.cartao + t.sem, 'h-fech-total')}
+      ${linha(`Vendido no mês (${t.n} ${t.n === 1 ? 'pedido' : 'pedidos'})`, t.vendido, 'h-fech-extra')}
+      ${t.falta ? linha('Falta receber desses pedidos', t.falta, 'h-fech-extra h-falta') : ''}
+    </div>`).join('') || '<p class="p-vazio">Nenhum pedido neste período.</p>');
+}
+// Anota ou tira um abatimento e acerta a cor sozinha (verde quitado, amarelo parcial, vermelho nada pago)
+function mudarPagamentos(h, novos){
+  h.pagtos = novos;
+  const pago = novos.reduce((s, p) => s + centavos(p.v), 0);
+  h.pago = pago >= centavos(h.total) ? 'pago' : pago > 0 ? 'andamento' : 'nao';
+  h.pagoPend = true; salvarHistorico(); renderHistorico();
+  Promise.resolve(sincronizando).then(sincronizarHistorico);
+}
+function blocoPagamentos(h){
+  const lista = pagamentosDe(h), falta = faltaCent(h);
+  const hoje = new Date(), hojeTxt = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+  const pref = grupoPag(Number(h.pag));
+  return `<div class="h-pagtos">
+    <h4>Pagamentos</h4>
+    ${lista.map((p, i) => `<div class="h-pagto"><span>${new Date(p.d).toLocaleDateString('pt-BR')}</span><span>${p.auto
+        ? `<select class="h-forma-auto" aria-label="Forma de pagamento">${(p.f === 'sem' ? ['sem', 'pix', 'din', 'cartao'] : ['pix', 'din', 'cartao']).map(f => `<option value="${f}" ${f === p.f ? 'selected' : ''}>${f === 'sem' ? 'Escolha a forma...' : NOME_FORMA[f]}</option>`).join('')}</select>`
+        : NOME_FORMA[p.f] || p.f}</span><b>${reais(p.v)}</b>
+      ${p.auto ? '' : `<button type="button" class="h-tirar" data-tirar="${i}" aria-label="Tirar este pagamento">&times;</button>`}</div>`).join('')
+      || '<p class="p-vazio" style="margin:4px 0">Nenhum pagamento anotado ainda.</p>'}
+    <div class="h-pagto-res"><span>Pago: <b>${reais(pagoCent(h) / 100)}</b></span><span class="${falta ? 'h-falta' : ''}">Falta: <b>${reais(falta / 100)}</b></span></div>
+    <div class="h-abater">
+      <input type="text" inputmode="decimal" class="h-ab-valor" placeholder="Valor" value="${falta ? (falta / 100).toFixed(2).replace('.', ',') : ''}" aria-label="Valor pago">
+      <select class="h-ab-forma" aria-label="Forma de pagamento">${['pix', 'din', 'cartao'].map(f => `<option value="${f}" ${f === pref ? 'selected' : ''}>${NOME_FORMA[f]}</option>`).join('')}</select>
+      <input type="date" class="h-ab-data" value="${hojeTxt}" aria-label="Data do pagamento">
+      <button type="button" class="btn btn-primary btn-sm" data-h="abater">Abater pagamento</button>
+    </div>
+  </div>`;
+}
 const mesDe = h => { const d = new Date(h.criado); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 function renderHistorico(){
   const meses = [...new Set(historico.map(mesDe))].sort().reverse(), mesAtual = $('hMes').value;
@@ -1668,6 +1793,7 @@ function renderHistorico(){
   const validos = lista.filter(h => h.estado !== 'desfeito');
   $('hQtd').textContent = `${validos.length} ${validos.length === 1 ? 'pedido' : 'pedidos'}`;
   $('hTotal').textContent = reais(validos.reduce((s, h) => s + centavos(h.total), 0) / 100);
+  renderFechamento(mes);
   $('hStatus').textContent = !histSalvou ? 'A memória deste navegador está cheia ou bloqueada. Copie as mensagens antes de sair.'
     : nuvem === 'sem-tabela' ? 'Por enquanto o histórico fica guardado só neste aparelho.'
     : nuvem === 'erro' ? 'Não consegui atualizar agora. Mostrando o que está guardado neste aparelho.' : '';
@@ -1675,9 +1801,12 @@ function renderHistorico(){
   $('hLista').innerHTML = lista.map(h => {
     const d = new Date(h.criado), desfeito = h.estado === 'desfeito';
     return `<details data-id="${escapeHtml(h.id)}" ${abertos.has(h.id) ? 'open' : ''} class="${desfeito ? 'h-desfeito' : ''}">
-      <summary class="h-linha"><span class="h-nome">${escapeHtml(h.cliente)}</span><b>${reais(h.total)}</b>
-        <small>${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${desfeito ? ' · Baixa desfeita' : h.editado ? ' · Editado' : ''}</small>
-        <small>${Number(h.pecas)} ${h.pecas === 1 ? 'peça' : 'peças'}</small></summary>
+      <summary class="h-linha"><span class="h-nome">${escapeHtml(h.cliente)}</span><span>Pedido <b>${reais(h.total)}</b></span>
+        <small>${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${desfeito ? ' · Baixa desfeita' : botoesPago(h) + (h.editado ? ' · Editado' : '')}</small>
+        <small>${desfeito ? '' : `Pago <b class="${faltaCent(h) ? 'h-falta' : 'h-ok'}">${reais(pagoCent(h) / 100)}</b>`}</small>
+        <small>${Number(h.pecas)} ${h.pecas === 1 ? 'peça' : 'peças'}</small>
+        <small>${desfeito ? '' : escapeHtml(formasDe(h))}</small></summary>
+      ${desfeito ? '' : blocoPagamentos(h)}
       <textarea readonly rows="${Math.min(18, String(h.mensagem).split('\n').length + 1)}" style="width:100%;" aria-label="Mensagem do pedido">${escapeHtml(h.mensagem)}</textarea>
       <div class="p-botoes">
         ${!desfeito && h.baixas.length ? '<button type="button" class="btn btn-excluir btn-sm" data-h="desfazer">Desfazer baixa</button>' : ''}
@@ -1715,13 +1844,44 @@ async function desfazerDoHistorico(h){
 $('btnAbrirHistorico').addEventListener('click', () => { renderHistorico(); $('dlgHistorico').showModal(); sincronizarHistorico(); });
 $('btnFecharHistorico').addEventListener('click', () => $('dlgHistorico').close());
 $('dlgHistorico').addEventListener('cancel', e => { if(pedidoOcupado) e.preventDefault(); });
+$('hLista').addEventListener('change', e => {
+  const sel = e.target.closest('.h-forma-auto'); if(!sel || sel.value === 'sem') return;
+  const h = historico.find(x => x.id === sel.closest('details').dataset.id); if(!h) return;
+  mudarPagamentos(h, [{ d: h.criado, v: Number(h.total), f: sel.value }]);   // passa a ficar anotado com a forma escolhida
+});
 $('hBusca').addEventListener('input', renderHistorico);
 $('hMes').addEventListener('change', renderHistorico);
 $('hLista').addEventListener('click', async e => {
+  const bp = e.target.closest('button[data-pago]');
+  if(bp){   // bolinha de cor: não abre/fecha o pedido
+    e.preventDefault();
+    const h = historico.find(x => x.id === bp.closest('details').dataset.id); if(!h) return;
+    h.pago = bp.dataset.pago;
+    if(h.pago === 'pago' && Array.isArray(h.pagtos) && !h.pagtos.length) h.pagtos = null;   // verde sem nada anotado = pago inteiro
+    h.pagoPend = true; salvarHistorico(); renderHistorico();
+    Promise.resolve(sincronizando).then(sincronizarHistorico);
+    return;
+  }
+  const bt = e.target.closest('button[data-tirar]');
+  if(bt){
+    const h = historico.find(x => x.id === bt.closest('details').dataset.id); if(!h || !Array.isArray(h.pagtos)) return;
+    const p = h.pagtos[Number(bt.dataset.tirar)]; if(!p) return;
+    if(!confirm(`Tirar o pagamento de ${reais(p.v)} (${NOME_FORMA[p.f] || p.f}, ${new Date(p.d).toLocaleDateString('pt-BR')})?`)) return;
+    return mudarPagamentos(h, h.pagtos.filter((x, i) => i !== Number(bt.dataset.tirar)));
+  }
   const b = e.target.closest('button[data-h]'); if(!b) return;
   const caixa = b.closest('details'), h = historico.find(x => x.id === caixa.dataset.id); if(!h) return;
   if(b.dataset.h === 'desfazer') return desfazerDoHistorico(h);
   if(b.dataset.h === 'editar') return editarPedido(h);
+  if(b.dataset.h === 'abater'){
+    const v = lerValor(caixa.querySelector('.h-ab-valor').value);
+    if(!(v > 0)){ alert('Digite o valor pago, por exemplo 50 ou 75,50.'); return; }
+    const data = caixa.querySelector('.h-ab-data').value;
+    const d = data ? new Date(data + 'T12:00') : new Date();
+    const f = caixa.querySelector('.h-ab-forma').value;
+    const antes = Array.isArray(h.pagtos) ? h.pagtos : [];
+    return mudarPagamentos(h, [...antes, { d: d.toISOString(), v, f }].sort((a, b) => Date.parse(a.d) - Date.parse(b.d)));
+  }
   if(b.dataset.h === 'whats') return void window.open('https://wa.me/?text=' + encodeURIComponent(h.mensagem), '_blank', 'noopener');
   try{ await navigator.clipboard.writeText(h.mensagem); }
   catch(err){ caixa.querySelector('textarea').select(); document.execCommand('copy'); }

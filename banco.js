@@ -94,7 +94,7 @@ function criarBancoAdmin(){
   };
   const MODELO = { cod: null, nome: null, cat: null, preco: 0, de: 0, tag: '', img: null, imgs: null, pos: null,
     sizes: null, letras: null, cores: null, cats_extra: null, estoque: null, ativo: true, data: null };
-  const pedDec = d => { const x = d.data(); return { id: d.id, criado_em: x.criado_em, estado: x.estado, desfazer: x.desfazer ?? null, dados: JSON.parse(x.dados || '{}') }; };
+  const pedDec = d => { const x = d.data(); return { id: d.id, criado_em: x.criado_em, estado: x.estado, desfazer: x.desfazer ?? null, pago: x.pago ?? null, pagtos: x.pagtos ?? null, dados: JSON.parse(x.dados || '{}') }; };
   const pedEnc = v => { const o = { ...v }; delete o.id; if('dados' in o) o.dados = JSON.stringify(o.dados ?? {}); return o; };
 
   async function produtos(q){
