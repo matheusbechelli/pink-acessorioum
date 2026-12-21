@@ -1141,7 +1141,7 @@ const PEDIDO_PAGAMENTOS = [   // aparecem no final da mensagem — edite aqui
   'Cartão de crédito - aproximação (presencial)',
 ];
 const PEDIDO_EXTRAS = [       // não são peças: somam no total, mas não no "total de peças" nem no estoque
-  { nome: 'Sacolinha branca', preco: 3 },
+  { nome: 'Sacolinha de presente', preco: 3 },
   { nome: 'Cartão de mensagem', preco: 1 },
 ];
 const CHAVE_PEDIDO = 'pinkPedidoAtual';
@@ -1229,7 +1229,8 @@ function lerPedidoColado(texto){
     m = l.match(/^(\d+)x\s+(.+?):\s*(R\$.+|Grátis)$/);
     if(m){   // sacolinha / cartão de mensagem
       const total = /^Grátis/.test(m[3]) ? 0 : numeroBR(m[3]);
-      if(total > 0) adicionarExtra(m[2], total / Number(m[1]), Number(m[1]));
+      const nomeExtra = /^sacolinha branca$/i.test(m[2].trim()) ? 'Sacolinha de presente' : m[2];   // a loja ainda chama de "Sacolinha branca"
+      if(total > 0) adicionarExtra(nomeExtra, total / Number(m[1]), Number(m[1]));
       return;
     }
     m = l.match(/^(?:\[([^\]]+)\]\s*)?(\d+)x\s+(.+?)\s+[—–-]\s+R\$/);
