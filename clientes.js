@@ -237,11 +237,12 @@ function renderFicha(){
   $('cOutra').innerHTML = `<div class="c-cab"><div><h3>${escapeHtml(c.nome)}${cad.vip ? ' <i class="c-vip">VIP</i>' : ''}</h3>
       <small>${c.n ? `Cliente desde ${escapeHtml(nomeMes(mesDaData(new Date(c.primeira).toISOString())))}` : 'Ainda sem pedidos'}</small></div>
       <div class="c-cab-bt"><button type="button" class="btn btn-ghost btn-sm" data-c="vip">${cad.vip ? 'Tirar VIP' : 'Marcar VIP'}</button><button type="button" class="btn btn-ghost btn-sm" data-c="editar">Editar</button></div></div>
-    <div class="c-num">${[['Total em pedidos', cliReais(c.total)], ['Total pago', cliReais(c.pago)], ['Saldo pendente', cliReais(c.falta), c.falta ? 'h-falta' : ''], ['Quantidade de pedidos', c.n],
+    <div class="c-num">${[['Total em pedidos', cliReais(c.total)], ['Total pago', cliReais(c.pago)], ['Saldo devedor', cliReais(c.falta), c.falta ? 'h-falta' : ''], ['Quantidade de pedidos', c.n],
       ['Ticket médio dos pedidos', cliReais(c.ticket)], ['Última compra', cliData(c.ultima)]].map(([t, v, cls = '']) => `<div><span>${t}</span><b class="${cls}">${v}</b></div>`).join('')}</div>
     <h4>Informações pessoais</h4>
     <div class="c-info">${CLI_CAMPOS.map(([k, t]) => `<div><span>${t}</span><span>${valor(k)}</span></div>`).join('')}</div>
     ${juntados.length ? `<h4>Outros nomes nesta ficha</h4><div class="c-info">${juntados.map((x, i) => `<div><span style="text-transform:capitalize">${escapeHtml(x.nome)}</span><button type="button" class="btn btn-ghost btn-sm" data-c="separar" data-i="${i}">Separar</button></div>`).join('')}</div>` : ''}
+    ${blocoFichaVencimentos(c.pedidos)}
     <h4>Pedidos</h4>
     <div class="c-peds">${c.pedidos.map(h => `<div class="c-ped"><div><b>${h.itens.filter(i => !i.extra).map(i => `${i.qtd > 1 ? i.qtd + 'x ' : ''}${escapeHtml(i.nome)}`).join(' + ') || h.itens.map(i => escapeHtml(i.nome)).join(' + ') || 'Pedido'}</b>
         <small>${cliData(Date.parse(h.criado))} · ${escapeHtml(formasDe(h))}${chaveNome(h.cliente) !== chaveNome(c.nome) ? ` · no nome de ${escapeHtml(h.cliente)}` : ''}</small></div>
