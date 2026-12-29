@@ -3,6 +3,7 @@
    - loja/catalogo  campo "json": a lista de produtos inteira (a loja gasta 1 leitura por visita)
    - fotos/{id}     fotos novas enviadas pelo painel: p = pequena (cards), g = grande (janela da peça)
    - pedidos/{id}   histórico de pedidos (só o login do painel enxerga)
+   - pedidos/_clientes  cadastros de clientes (idem; ver clientes.js)
    As regras de acesso ficam no console do Firebase (cópia em firebase/firestore.rules). */
 const FIREBASE = {
   apiKey: "AIzaSyCgtoswo4jwhsBjZqaWNC2xc1LbbPZ6mdQ",
@@ -94,7 +95,7 @@ function criarBancoAdmin(){
   };
   const MODELO = { cod: null, nome: null, cat: null, preco: 0, de: 0, tag: '', img: null, imgs: null, pos: null,
     sizes: null, letras: null, cores: null, cats_extra: null, estoque: null, ativo: true, data: null };
-  const pedDec = d => { const x = d.data(); return { id: d.id, criado_em: x.criado_em, estado: x.estado, desfazer: x.desfazer ?? null, pago: x.pago ?? null, pagtos: x.pagtos ?? null, desc: x.desc ?? null, dados: JSON.parse(x.dados || '{}') }; };
+  const pedDec = d => { const x = d.data(); return { id: d.id, criado_em: x.criado_em, estado: x.estado, desfazer: x.desfazer ?? null, pago: x.pago ?? null, pagtos: x.pagtos ?? null, desc: x.desc ?? null, cli: x.cli ?? null, dados: JSON.parse(x.dados || '{}') }; };
   const pedEnc = v => { const o = { ...v }; delete o.id; if('dados' in o) o.dados = JSON.stringify(o.dados ?? {}); return o; };
 
   async function produtos(q){
@@ -201,7 +202,16 @@ function criarBancoAdmin(){
   }
   const idDaFoto = nome => String(nome).replace(/\.\w+$/, '');
 
+  // Cadastros de clientes: um documento só, na mesma área protegida dos pedidos. Não tem "criado_em",
+  // então nunca aparece na lista de pedidos. Cada cliente é um texto em c.<id> e grava sem mexer nas outras.
+  const cliRef = pedidos.doc('_clientes');
+  const cadastros = {
+    ler: async () => { const d = await cliRef.get({ source: 'server' }); return (d.exists && d.get('c')) || {}; },
+    gravar: (id, texto) => db.runTransaction(async tx => { await tx.get(cliRef); tx.set(cliRef, { c: { [id]: texto } }, { merge: true }); }),
+  };
+
   return {
+    clientes: cadastros,
     from: t => new Consulta(t),
     auth: {
       getSession: () => new Promise(ok => { const parar = auth.onAuthStateChanged(u => { parar(); ok({ data: { session: u ? { user: { email: u.email } } : null } }); }); }),

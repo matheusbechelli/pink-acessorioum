@@ -221,9 +221,9 @@
 
   /* ---- Fechar pedido ---- */
   header.topo, header.topo > div{ flex-wrap:wrap; row-gap:10px; }
-  :is(#dlgPedido, #dlgHistorico){ border:none; border-radius:18px; padding:26px 28px; width:min(980px, 95vw); max-width:none; max-height:92vh; max-height:92dvh; overflow-y:auto; color:var(--texto); box-shadow:var(--sombra); }
-  :is(#dlgPedido, #dlgHistorico)::backdrop{ background:rgba(74,47,61,.4); }
-  :is(#dlgPedido, #dlgHistorico) textarea{ padding:10px 12px; border:1px solid var(--rosa-medio); border-radius:10px; background:var(--rosa-bg); color:var(--texto); font-size:14px; line-height:1.5; }
+  :is(#dlgPedido, #dlgHistorico, #dlgClientes){ border:none; border-radius:18px; padding:26px 28px; width:min(980px, 95vw); max-width:none; max-height:92vh; max-height:92dvh; overflow-y:auto; color:var(--texto); box-shadow:var(--sombra); }
+  :is(#dlgPedido, #dlgHistorico, #dlgClientes)::backdrop{ background:rgba(74,47,61,.4); }
+  :is(#dlgPedido, #dlgHistorico, #dlgClientes) textarea{ padding:10px 12px; border:1px solid var(--rosa-medio); border-radius:10px; background:var(--rosa-bg); color:var(--texto); font-size:14px; line-height:1.5; }
   .p-topo{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
   .p-x, .p-tirar{ border:none; background:none; color:var(--texto-claro); font-size:24px; line-height:1; cursor:pointer; min-width:36px; min-height:36px; }
   .p-grade{ display:grid; grid-template-columns:1fr 1fr; gap:28px; }
@@ -249,6 +249,8 @@
   .p-vazio{ color:var(--texto-claro); font-size:14px; margin:12px 0; }
   .p-totais{ display:flex; justify-content:space-between; align-items:baseline; padding:14px 0; }
   .p-totais b{ font-size:22px; font-weight:600; }
+  .h-total{ display:flex; align-items:center; gap:8px; }
+  .h-total .olho-btn{ color:var(--texto-claro); padding:8px; }
   .h-filtros{ display:flex; flex-wrap:wrap; gap:10px; }
   .h-filtros input{ flex:1 1 220px; }
   .h-filtros :is(input, select){ padding:10px 12px; border:1px solid var(--rosa-medio); border-radius:10px; background:var(--rosa-bg); color:var(--texto); min-width:0; }
@@ -294,6 +296,39 @@
   .h-tirar{ width:28px; height:28px; border:none; border-radius:8px; background:none; color:var(--verm); font-size:20px; cursor:pointer; line-height:1; }
   .h-desc{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:8px 0; border-bottom:1px solid var(--rosa-suave); }
   .h-desc input{ width:90px; margin-left:6px; padding:6px 8px; border:1px solid var(--rosa-medio); border-radius:8px; background:#fff; color:var(--texto); }
+  .h-cliente{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; background:var(--rosa-bg); border-radius:12px; padding:10px 14px; margin:8px 0; font-size:14px; }
+  .c-link{ background:none; border:none; padding:4px 0; color:var(--rosa-escuro); font-size:13px; text-decoration:underline; cursor:pointer; }
+  .c-cartoes, .c-num{ display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin:14px 0; }
+  .c-num{ grid-template-columns:repeat(3, 1fr); }
+  :is(.c-cartoes, .c-num) > div{ background:var(--rosa-bg); border-radius:12px; padding:12px 14px; }
+  :is(.c-cartoes, .c-num) span{ display:block; font-size:13px; color:var(--texto-claro); }
+  :is(.c-cartoes, .c-num) b{ font-size:20px; font-weight:600; }
+  .c-linha{ display:grid; grid-template-columns:1fr auto; gap:2px 14px; width:100%; padding:12px 4px; border:none; border-bottom:1px solid var(--rosa-suave); background:none; color:var(--texto); text-align:left; cursor:pointer; font-size:15px; }
+  .c-linha:hover{ background:var(--rosa-bg); }
+  .c-linha > :nth-child(even){ text-align:right; white-space:nowrap; }
+  .c-linha small, .c-cab small, .c-ped small{ color:var(--texto-claro); font-size:13px; }
+  .c-linha .h-falta, .c-ped .h-falta{ color:var(--verm); }
+  .c-linha b{ font-weight:600; }
+  .c-nome{ color:var(--rosa-escuro); font-weight:500; overflow-wrap:anywhere; }
+  .c-vip{ font:600 11px var(--sans); background:var(--rosa-suave); color:var(--rosa-escuro); border-radius:999px; padding:2px 8px; vertical-align:middle; }
+  .c-par{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:10px 0; border-top:1px solid var(--rosa-suave); font-size:14px; }
+  .c-par-bt{ display:flex; flex-wrap:wrap; gap:8px; }
+  .c-cab{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-top:8px; }
+  .c-cab-bt{ display:flex; gap:8px; }
+  #cOutra h3{ font-size:24px; }
+  #cOutra h4{ margin:18px 0 6px; font-size:15px; font-weight:600; }
+  .c-info > div{ display:flex; justify-content:space-between; align-items:center; gap:14px; padding:7px 0; border-bottom:1px solid var(--rosa-suave); font-size:14px; }
+  .c-info > div > :last-child{ text-align:right; overflow-wrap:anywhere; white-space:pre-line; }
+  .c-info em{ font-style:normal; color:var(--texto-claro); }
+  .c-ped{ display:flex; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:1px solid var(--rosa-suave); font-size:14px; }
+  .c-ped b{ font-weight:500; }
+  .c-ped small{ display:block; }
+  .c-ped > :last-child{ text-align:right; white-space:nowrap; }
+  #cForm{ margin-top:12px; }
+  #pSugestoes{ display:flex; flex-direction:column; }
+  #pSugestoes button{ text-align:left; background:var(--rosa-bg); border:1px solid var(--rosa-suave); border-radius:10px; padding:8px 12px; margin-top:6px; color:var(--texto); cursor:pointer; }
+  #pSugestoes small{ color:var(--texto-claro); }
+  @media (max-width:760px){ .c-cartoes, .c-num{ grid-template-columns:1fr 1fr; } }
   .h-riscado{ color:var(--texto-claro); font-size:13px; }
   .h-pagto-res{ display:flex; justify-content:space-between; gap:10px; padding:8px 0; }
   .h-abater{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
@@ -304,13 +339,13 @@
   .p-botoes{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:14px; }
   @media (max-width:760px){
     #telaPainel table{ display:block; overflow-x:auto; }   /* a tabela desliza sem alargar a página */
-    :is(#dlgPedido, #dlgHistorico){ width:100vw; height:100vh; height:100dvh; max-height:none; border-radius:0; padding:18px 16px 28px; }
+    :is(#dlgPedido, #dlgHistorico, #dlgClientes){ width:100vw; height:100vh; height:100dvh; max-height:none; border-radius:0; padding:18px 16px 28px; }
     .p-grade{ grid-template-columns:1fr; gap:14px; }
     .p-item{ grid-template-columns:1fr auto auto; }
     .p-item-nome{ grid-column:1 / -1; }
     .p-qtd{ justify-self:start; }
     .p-botoes .btn{ flex:1 1 auto; }
-    :is(#dlgPedido, #dlgHistorico) :is(input, select, textarea){ font-size:16px; }
+    :is(#dlgPedido, #dlgHistorico, #dlgClientes) :is(input, select, textarea){ font-size:16px; }
     .h-filtros > *{ flex:1 1 100%; }
   }
 </style>
@@ -347,6 +382,7 @@
       </span>
       <button type="button" class="btn btn-primary btn-sm" id="btnAbrirPedido">Fechar pedido</button>
       <button type="button" class="btn btn-ghost btn-sm" id="btnAbrirHistorico">Histórico de pedidos</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="btnAbrirClientes">Clientes</button>
       <span id="emailLogado" style="font-size:13px; color:var(--texto-claro);"></span>
       <button class="btn btn-ghost btn-sm" id="btnSair">Sair</button>
     </div>
@@ -375,7 +411,8 @@
 
   <div id="pedidoMontar" class="p-grade">
     <div>
-      <div class="campo"><label for="pCliente">Nome da cliente</label><input type="text" id="pCliente" autocomplete="off" placeholder="Ex: Gi Kolling"></div>
+      <div class="campo"><label for="pCliente">Nome da cliente</label><input type="text" id="pCliente" autocomplete="off" placeholder="Ex: Gi Kolling">
+        <div class="ajuda" id="pVinculo" aria-live="polite"></div><div id="pSugestoes"></div></div>
       <details>
         <summary>Colar o pedido que a cliente mandou pelo site</summary>
         <textarea id="pColado" style="width:100%;" aria-label="Mensagem do pedido" placeholder="Cole aqui a mensagem do WhatsApp"></textarea>
@@ -420,11 +457,36 @@
     <input type="search" id="hBusca" placeholder="Buscar por cliente ou peça..." aria-label="Buscar no histórico">
     <select id="hMes" aria-label="Mês"></select>
   </div>
-  <div class="p-totais"><span id="hQtd"></span><b id="hTotal"></b></div>
+  <div class="p-totais"><span id="hQtd"></span><span class="h-total"><b id="hTotal"></b><button type="button" class="olho-btn" id="olhoPedidos" aria-label="Esconder valor total"></button></span></div>
   <details class="h-fech" id="hFechBox"><summary>Fechamento do mês (Pix, dinheiro e cartão)</summary><div class="h-fech-meses" id="hFech"></div></details>
   <div class="h-legenda" id="hFiltroCor"><span>Mostrar só:</span><button type="button" data-filtro="pago" aria-pressed="false"><i style="--cor:#2e9e5b"></i>pago</button><button type="button" data-filtro="andamento" aria-pressed="false"><i style="--cor:#e0a800"></i>em andamento</button><button type="button" data-filtro="nao" aria-pressed="false"><i style="--cor:#d64545"></i>não pago</button></div>
+  <div class="h-cliente" id="hCliente" style="display:none;"></div>
   <div class="status" id="hStatus" role="status"></div>
   <div id="hLista"></div>
+</dialog>
+
+<!-- ===== Clientes (clientes.js) ===== -->
+<dialog id="dlgClientes" aria-labelledby="cTitulo">
+  <div class="p-topo"><h2 id="cTitulo">Clientes Pink</h2><button type="button" class="p-x" id="btnFecharClientes" aria-label="Fechar janela">&times;</button></div>
+  <button type="button" class="c-link" id="btnVoltarClientes" style="display:none;">← Voltar</button>
+  <div id="cVerLista">
+    <div class="h-filtros">
+      <input type="search" id="cBusca" placeholder="Buscar por nome ou telefone..." aria-label="Buscar cliente">
+      <button type="button" class="btn btn-primary btn-sm" data-c="nova">+ Cadastrar cliente</button>
+    </div>
+    <div class="c-cartoes" id="cCartoes"></div>
+    <details class="h-fech" id="cParecidas"><summary id="cParecidasTit"></summary><div id="cParecidasLista"></div></details>
+    <div class="h-legenda" id="cFiltros"></div>
+    <div class="ajuda" id="cDica"></div>
+    <div class="h-filtros" style="margin-top:10px;">
+      <select id="cPeriodo" aria-label="Período"></select>
+      <select id="cOrdem" aria-label="Ordem"></select>
+    </div>
+    <div class="status" id="cStatus" role="status"></div>
+    <div class="p-vazio" id="cQtd"></div>
+    <div id="cLista"></div>
+  </div>
+  <div id="cOutra" style="display:none;"></div>
 </dialog>
 
 <!-- ===== Modal: novo/editar produto ===== -->
@@ -528,7 +590,8 @@
   </div>
 </div>
 
-<script src="banco.js?v=5"></script>
+<script src="banco.js?v=6"></script>
+<script src="clientes.js?v=1"></script>
 <script>
 /* ═══════════════ BANCO — Firebase (configuração e fotos ficam em banco.js) ═══════════════ */
 const BUCKET = "fotos";
@@ -1223,7 +1286,7 @@ function lerPedidoColado(texto){
   const naoAchei = []; let achei = 0;
   texto.split('\n').map(l => l.replace(/ /g, ' ').replace(/^[\s•*·-]+|[\s*]+$/g, '')).forEach(l => {
     let m = l.match(/^Meu nome é:\s*(.+)$/i);
-    if(m){ pedido.cliente = m[1].trim(); return; }
+    if(m){ pedido.cliente = m[1].trim(); pedido.cli = ''; return; }
     m = l.match(/^Forma de pagamento:\s*(.+)$/i);
     if(m){ const f = m[1].trim().toLowerCase(); pedido.pag = f === 'pix' ? 0 : f === 'dinheiro' ? 1 : -1; return; }
     m = l.match(/^(\d+)x\s+(.+?):\s*(R\$.+|Grátis)$/);
@@ -1327,7 +1390,7 @@ function renderPedido(){
   $('pedidoPronto').style.display = fechado || pedido.estado === 'fechando' ? '' : 'none';
   if(document.activeElement !== $('pCliente')) $('pCliente').value = pedido.cliente;
   $('pPagamento').value = String(pedido.pag);
-  renderItensPedido(); renderResultadosPedido(); renderResumoPedido();
+  renderVinculo(); renderItensPedido(); renderResultadosPedido(); renderResumoPedido();
   const avisos = {
     fechado:  pedido.editado ? ['Pedido atualizado', pedido.aviso || 'As alterações foram salvas.'] : ['Pedido fechado', pedido.baixas.length ? 'A baixa no estoque foi feita. Agora é só mandar a mensagem para a cliente.' : 'Nenhuma peça desse pedido controla estoque, então não houve baixa.'],
     desfeito: ['Baixa desfeita', 'As peças voltaram para o estoque.'],
@@ -1386,7 +1449,7 @@ function adicionarGiftCard(valor){
 $('btnAbrirPedido').addEventListener('click', () => { renderPedido(); $('dlgPedido').showModal(); });
 $('btnFecharDlg').addEventListener('click', () => $('dlgPedido').close());
 $('dlgPedido').addEventListener('cancel', e => { if(pedidoOcupado) e.preventDefault(); });
-$('pCliente').addEventListener('input', e => { pedido.cliente = e.target.value; salvarPedido(); renderResumoPedido(); });
+$('pCliente').addEventListener('input', e => { pedido.cliente = e.target.value; pedido.cli = ''; salvarPedido(); renderResumoPedido(); renderVinculo(); });
 $('pPagamento').addEventListener('change', e => { pedido.pag = Number(e.target.value); salvarPedido(); renderResumoPedido(); });
 $('pBusca').addEventListener('input', renderResultadosPedido);
 $('pExtras').addEventListener('click', e => {
@@ -1511,8 +1574,8 @@ function registrarNoHistorico(){
 async function enviarPendentes(){
   const lista = historico.filter(h => h.pend);
   if(!lista.length) return null;
-  const { error } = await sb.from('pedidos').upsert(lista.map(({ id, criado, estado, pend, token, dadosPend, pago, pagoPend, pagtos, desc, ...dados }) =>
-    ({ id, criado_em: criado, estado, pago: pago ?? null, pagtos: pagtos ?? null, desc: desc ?? null, dados })), { onConflict: 'id', ignoreDuplicates: true });
+  const { error } = await sb.from('pedidos').upsert(lista.map(({ id, criado, estado, pend, token, dadosPend, pago, pagoPend, pagtos, desc, cli, cliPend, ...dados }) =>
+    ({ id, criado_em: criado, estado, pago: pago ?? null, pagtos: pagtos ?? null, desc: desc ?? null, cli: cli || null, dados })), { onConflict: 'id', ignoreDuplicates: true });
   if(error) return error;
   lista.forEach(h => { h.pend = false; }); salvarHistorico();
   return null;
@@ -1520,7 +1583,7 @@ async function enviarPendentes(){
 // Pedidos editados neste aparelho que ainda não foram gravados no banco
 async function enviarEdicoes(){
   for(const h of historico.filter(x => x.dadosPend && !x.pend)){
-    const { id, criado, estado, pend, token, dadosPend, pago, pagoPend, pagtos, desc, ...dados } = h;
+    const { id, criado, estado, pend, token, dadosPend, pago, pagoPend, pagtos, desc, cli, cliPend, ...dados } = h;
     const { error } = await sb.from('pedidos').update({ dados }).eq('id', id);
     if(error) return error;
     h.dadosPend = false; salvarHistorico();
@@ -1534,6 +1597,11 @@ async function enviarPagos(){
     const { error } = await sb.from('pedidos').update({ pago, pagtos, desc }).eq('id', h.id);
     if(error) return error;
     if(JSON.stringify([h.pago ?? null, h.pagtos ?? null, h.desc ?? null]) === antes){ h.pagoPend = false; salvarHistorico(); }
+  }
+  for(const h of historico.filter(x => x.cliPend && !x.pend)){   // pedido passado para outra ficha de cliente
+    const cli = h.cli || null, { error } = await sb.from('pedidos').update({ cli }).eq('id', h.id);
+    if(error) return error;
+    if((h.cli || null) === cli){ h.cliPend = false; salvarHistorico(); }
   }
   return null;
 }
@@ -1550,11 +1618,13 @@ function sincronizarHistorico(){
       if(error){ nuvem = tabelaNaoExiste(error) ? 'sem-tabela' : 'erro'; }
       else{
         nuvem = 'ok';
+        await sincronizarClientes();
         const aqui = new Map(historico.map(h => [h.id, h])), vistos = new Set(linhas.map(l => l.id));
         historico = linhas.map(l => {
           const h = aqui.get(l.id);
           if(h && h.token && h.estado === 'fechado') return h;   // desfazer interrompido aqui: dá para continuar
           const pg = h && h.pagoPend ? { pago: h.pago, pagtos: h.pagtos, desc: h.desc, pagoPend: true } : { pago: l.pago ?? null, pagtos: l.pagtos ?? null, desc: l.desc ?? null };   // cor ainda não gravada fica a daqui
+          Object.assign(pg, h && h.cliPend ? { cli: h.cli, cliPend: true } : { cli: l.cli ?? null });
           if(h && h.dadosPend) return { ...h, estado: l.estado, ...pg };   // edição ainda não gravada no banco
           return { ...l.dados, id: l.id, criado: l.criado_em, estado: l.estado, pend: false, ...pg };
         }).concat(historico.filter(h => h.pend && !vistos.has(h.id)))
@@ -1565,7 +1635,7 @@ function sincronizarHistorico(){
       }
     }catch(e){ nuvem = 'erro'; }
     sincronizando = null;
-    renderHistorico();
+    renderHistorico(); clientesMudaram();
   })();
 }
 
@@ -1609,7 +1679,7 @@ function editarPedido(h){
     if(!pedido.editando && pedido.estado === 'aberto' && (pedido.itens.length || pedido.cliente.trim()))
       try{ localStorage.setItem(CHAVE_GUARDADO, JSON.stringify(pedido)); }catch(e){}
     const c = JSON.parse(JSON.stringify(h));
-    pedido = { ...pedidoVazio(), cliente: c.cliente, pag: c.pag ?? -1, itens: c.itens,
+    pedido = { ...pedidoVazio(), cliente: c.cliente, cli: c.cli || '', pag: c.pag ?? -1, itens: c.itens,
       editando: { id: c.id, versao: c.versao || 0, baixas: c.baixas || [], antes: qtdsDe(c.itens) } };
   }
   $('pBusca').value = ''; $('pColadoStatus').textContent = ''; $('erroPedido').textContent = '';
@@ -1688,6 +1758,7 @@ async function salvarEdicao(){
   // grava o pedido novo no histórico
   h = historico.find(x => x.id === ed.id) || h;
   const agora = new Date().toISOString();
+  if((h.cli || '') !== (pedido.cli || '')){ h.cli = pedido.cli || null; h.cliPend = true; }
   Object.assign(h, { cliente: pedido.cliente.trim(), pag: pedido.pag, itens: JSON.parse(JSON.stringify(pedido.itens)),
     baixas: JSON.parse(JSON.stringify(pedido.editando.baixas)), pecas: totalPecas(), total: totalPedido(), mensagem: mensagemDoPedido(),
     versao: ed.versao + 1, editado: agora, dadosPend: true });
@@ -1794,7 +1865,7 @@ function blocoPagamentos(h){
     <div class="h-desc">
       <label>Desconto (R$) <input type="text" inputmode="decimal" class="h-desc-valor" placeholder="0,00" value="${descCent(h) ? (descCent(h) / 100).toFixed(2).replace('.', ',') : ''}"></label>
       <button type="button" class="btn btn-ghost btn-sm" data-h="desconto">Salvar desconto</button>
-      ${descCent(h) ? `<span>Com desconto: <b>${reais(devidoCent(h) / 100)}</b></span>` : ''}
+      ${descCent(h) ? `<button type="button" class="btn btn-excluir btn-sm" data-h="tirar-desconto">Desfazer desconto</button><span>Com desconto: <b>${reais(devidoCent(h) / 100)}</b></span>` : ''}
     </div>
     <div class="h-pagto-res"><span>Pago: <b>${reais(pagoCent(h) / 100)}</b></span><span class="${falta ? 'h-falta' : ''}">Falta: <b>${reais(falta / 100)}</b></span></div>
     <div class="h-abater">
@@ -1807,6 +1878,9 @@ function blocoPagamentos(h){
   </div>`;
 }
 const mesDe = h => { const d = new Date(h.criado); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+// Olhinho do total dos pedidos: a escolha fica guardada neste aparelho
+let ocultarTotalPedidos = false;
+try{ ocultarTotalPedidos = localStorage.getItem('pinkOcultarTotalPedidos') === '1'; }catch(e){}
 let filtroCor = '';   // '' = todos · 'pago' · 'andamento' · 'nao'
 function renderHistorico(){
   const meses = [...new Set(historico.map(mesDe))].sort().reverse(), mesAtual = $('hMes').value;
@@ -1816,10 +1890,14 @@ function renderHistorico(){
   const q = normalizarTexto($('hBusca').value.trim()), mes = $('hMes').value;
   const cor = filtroCor;
   $('hFiltroCor').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filtro === cor)));
-  const lista = historico.filter(h => (!mes || mesDe(h) === mes) && (!cor || (h.estado !== 'desfeito' && corDe(h) === cor)) && (!q || normalizarTexto(h.cliente + ' ' + h.itens.map(i => `${i.nome} ${i.cod || ''}`).join(' ')).includes(q)));
+  const daCliente = filtroHistCliente();
+  const lista = historico.filter(h => daCliente(h) && (!mes || mesDe(h) === mes) && (!cor || (h.estado !== 'desfeito' && corDe(h) === cor)) && (!q || normalizarTexto(h.cliente + ' ' + h.itens.map(i => `${i.nome} ${i.cod || ''}`).join(' ')).includes(q)));
   const validos = lista.filter(h => h.estado !== 'desfeito');
   $('hQtd').textContent = `${validos.length} ${validos.length === 1 ? 'pedido' : 'pedidos'}`;
-  $('hTotal').textContent = reais(validos.reduce((s, h) => s + devidoCent(h), 0) / 100);
+  const oculto = ocultarTotalPedidos;
+  $('hTotal').textContent = oculto ? 'R$ ••••' : reais(validos.reduce((s, h) => s + devidoCent(h), 0) / 100);
+  $('olhoPedidos').innerHTML = oculto ? OLHO_FECHADO : OLHO_ABERTO;
+  $('olhoPedidos').setAttribute('aria-label', oculto ? 'Mostrar valor total' : 'Esconder valor total');
   renderFechamento(mes);
   $('hStatus').textContent = !histSalvou ? 'A memória deste navegador está cheia ou bloqueada. Copie as mensagens antes de sair.'
     : nuvem === 'sem-tabela' ? 'Por enquanto o histórico fica guardado só neste aparelho.'
@@ -1839,6 +1917,7 @@ function renderHistorico(){
         ${!desfeito && h.baixas.length ? '<button type="button" class="btn btn-excluir btn-sm" data-h="desfazer">Desfazer baixa</button>' : ''}
         <button type="button" class="btn btn-excluir btn-sm" data-h="excluir">Excluir pedido</button>
         ${!desfeito ? '<button type="button" class="btn btn-ghost btn-sm" data-h="editar">Editar</button>' : ''}
+        <button type="button" class="btn btn-ghost btn-sm" data-h="ficha">Ficha da cliente</button>
         <button type="button" class="btn btn-ghost btn-sm" data-h="whats">Abrir no WhatsApp</button>
         <button type="button" class="btn btn-primary btn-sm" data-h="copiar">Copiar mensagem</button>
       </div>
@@ -1904,7 +1983,7 @@ async function excluirDoHistorico(h){
   renderPedido(); renderHistorico();
   $('hStatus').textContent = aviso;
 }
-$('btnAbrirHistorico').addEventListener('click', () => { renderHistorico(); $('dlgHistorico').showModal(); sincronizarHistorico(); });
+$('btnAbrirHistorico').addEventListener('click', () => { histCliente = ''; renderHistorico(); $('dlgHistorico').showModal(); sincronizarHistorico(); });
 $('btnFecharHistorico').addEventListener('click', () => $('dlgHistorico').close());
 $('dlgHistorico').addEventListener('cancel', e => { if(pedidoOcupado) e.preventDefault(); });
 $('hLista').addEventListener('change', e => {
@@ -1915,6 +1994,11 @@ $('hLista').addEventListener('change', e => {
   mudarPagamentos(h, [{ d: h.criado, v: devidoCent(h) / 100, f: sel.value }]);   // passa a ficar anotado com a forma escolhida
 });
 $('hBusca').addEventListener('input', renderHistorico);
+$('olhoPedidos').addEventListener('click', () => {
+  ocultarTotalPedidos = !ocultarTotalPedidos;
+  try{ localStorage.setItem('pinkOcultarTotalPedidos', ocultarTotalPedidos ? '1' : '0'); }catch(e){}
+  renderHistorico();
+});
 $('hFiltroCor').addEventListener('click', e => {   // tocar de novo na mesma cor volta a mostrar todos
   const b = e.target.closest('button[data-filtro]'); if(!b) return;
   filtroCor = filtroCor === b.dataset.filtro ? '' : b.dataset.filtro; renderHistorico();
@@ -1955,8 +2039,14 @@ $('hLista').addEventListener('click', async e => {
   const b = e.target.closest('button[data-h]'); if(!b) return;
   const caixa = b.closest('details'), h = historico.find(x => x.id === caixa.dataset.id); if(!h) return;
   if(b.dataset.h === 'desfazer') return desfazerDoHistorico(h);
+  if(b.dataset.h === 'ficha'){ $('dlgHistorico').close(); return abrirClientes({ modo: 'ficha', id: idDoPedido(h, indiceNomes()) }); }
   if(b.dataset.h === 'editar') return editarPedido(h);
   if(b.dataset.h === 'excluir') return excluirDoHistorico(h);
+  if(b.dataset.h === 'tirar-desconto'){
+    if(!confirm(`Desfazer o desconto de ${reais(descCent(h) / 100)}?\n\nO pedido de ${h.cliente} volta para ${reais(h.total)}.`)) return;
+    h.desc = null;
+    return mudarPagamentos(h, h.pagtos ?? null);
+  }
   if(b.dataset.h === 'desconto'){
     const t = caixa.querySelector('.h-desc-valor').value.trim();
     const v = t ? lerValor(t) : 0;
@@ -1989,6 +2079,7 @@ $('hLista').addEventListener('click', async e => {
 });
 window.addEventListener('beforeunload', e => { if(pedidoOcupado) e.preventDefault(); });
 
+iniciarClientes();
 checarSessao();
 </script>
 </body>
